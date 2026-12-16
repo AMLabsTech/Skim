@@ -377,13 +377,18 @@ private fun AboutDialog(onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
-                    text = "Version 1.0",
+                    text = "Version 0.1",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "A lightweight feed and article reader built with Compose Multiplatform.",
+                    text = "A simple RSS reader for Android & iOS.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "github.com/AMLabsTech/Skim",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(modifier = Modifier.height(20.dp))
