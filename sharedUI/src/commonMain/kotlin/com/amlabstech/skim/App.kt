@@ -27,9 +27,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.amlabstech.skim.data.AppSettings
 import com.amlabstech.skim.data.AppTheme
+import com.amlabstech.skim.data.FeedItem
 import com.amlabstech.skim.data.SettingsRepository
 import com.amlabstech.skim.data.SourceEntity
 import com.amlabstech.skim.data.SourceRepository
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 private enum class NavDestination(val label: String) {
@@ -48,6 +51,9 @@ fun App(
     val coroutineScope = rememberCoroutineScope()
     var previewSources by remember { mutableStateOf(emptyList<SourceEntity>()) }
     var previewSettings by remember { mutableStateOf(AppSettings()) }
+    var feedItems by remember { mutableStateOf(emptyList<FeedItem>()) }
+    var selectedSourceFilter by remember { mutableStateOf<Long?>(null) }
+    var isRefreshing by remember { mutableStateOf(false) }
 
     val sources = if (sourceRepository != null) {
         sourceRepository.observeSources().collectAsState(initial = emptyList()).value
@@ -60,6 +66,26 @@ fun App(
         previewSettings
     }
 
+    LaunchedEffect(sourceRepository, sources) {
+        if (sourceRepository != null) {
+            feedItems = sourceRepository.parseFeedItems(sources)
+        }
+    }
+
+    LaunchedEffect(sourceRepository, settings.refreshIntervalMinutes) {
+        if (sourceRepository == null) return@LaunchedEffect
+        val intervalMs = settings.refreshIntervalMinutes.coerceAtLeast(1) * 60_000L
+        while (isActive) {
+            isRefreshing = true
+            try {
+                sourceRepository.refreshAllSources()
+            } finally {
+                isRefreshing = false
+            }
+            delay(intervalMs)
+        }
+    }
+
     val useDarkTheme = when (settings.theme) {
         AppTheme.Light -> false
         AppTheme.Dark -> true
@@ -69,6 +95,7 @@ fun App(
     MaterialTheme(
         colorScheme = if (useDarkTheme) darkColorScheme() else lightColorScheme(),
     ) {
+        val openLink = rememberLinkOpener()
         var currentDestination by remember { mutableStateOf(NavDestination.Feed) }
 
         Scaffold(
@@ -93,6 +120,31 @@ fun App(
                 contentAlignment = Alignment.Center,
             ) {
                 when (currentDestination) {
+                    NavDestination.Feed -> FeedScreen(
+                        items = feedItems,
+                        sources = sources,
+                        selectedSourceId = selectedSourceFilter,
+                        isRefreshing = isRefreshing,
+                        onSelectSourceFilter = { selectedSourceFilter = it },
+                        onRefresh = {
+                            if (sourceRepository != null && !isRefreshing) {
+                                coroutineScope.launch {
+                                    isRefreshing = true
+                                    try {
+                                        sourceRepository.refreshAllSources()
+                                    } finally {
+                                        isRefreshing = false
+                                    }
+                                }
+                            }
+                        },
+                        onItemClick = { item ->
+                            val link = item.link?.trim()
+                            if (!link.isNullOrEmpty()) {
+                                openLink(link, item.sourceName, settings.openLinksIn, settings.zoomType)
+                            }
+                        },
+                    )
                     NavDestination.Sources -> SourcesScreen(
                         sources = sources,
                         onAddSource = { name, url ->
@@ -108,6 +160,26 @@ fun App(
                                         url = url,
                                     ),
                                 ) + previewSources
+                            }
+                        },
+                        onEditSource = { source, name, url ->
+                            if (sourceRepository != null) {
+                                coroutineScope.launch {
+                                    sourceRepository.updateSource(source = source, name = name, url = url)
+                                }
+                            } else {
+                                previewSources = previewSources.map {
+                                    if (it.id == source.id) it.copy(name = name, url = url) else it
+                                }
+                            }
+                        },
+                        onDeleteSources = { ids ->
+                            if (sourceRepository != null) {
+                                coroutineScope.launch {
+                                    sourceRepository.deleteSources(ids)
+                                }
+                            } else {
+                                previewSources = previewSources.filterNot { it.id in ids }
                             }
                         },
                     )
@@ -146,6 +218,13 @@ fun App(
                                 coroutineScope.launch { settingsRepository.setTheme(theme) }
                             } else {
                                 previewSettings = previewSettings.copy(theme = theme)
+                            }
+                        },
+                        onZoomTypeChange = { zoomType ->
+                            if (settingsRepository != null) {
+                                coroutineScope.launch { settingsRepository.setZoomType(zoomType) }
+                            } else {
+                                previewSettings = previewSettings.copy(zoomType = zoomType)
                             }
                         },
                     )

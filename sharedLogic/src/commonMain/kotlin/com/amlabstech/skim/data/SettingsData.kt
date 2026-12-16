@@ -11,10 +11,16 @@ enum class AppTheme(val label: String) {
     System("System"),
 }
 
+enum class ZoomType(val label: String) {
+    TextZoom("Text zoom"),
+    ViewportZoom("Viewport zoom"),
+}
+
 data class AppSettings(
     val notifyNewArticles: Boolean = true,
     val refreshIntervalMinutes: Int = 30,
     val openLinksIn: OpenLinksIn = OpenLinksIn.InAppBrowser,
     val textSizePx: Int = 16,
     val theme: AppTheme = AppTheme.System,
+    val zoomType: ZoomType = ZoomType.TextZoom,
 )

@@ -7,6 +7,7 @@ android-targetSdk = "37"
 androidx-activity = "1.13.0"
 androidx-lifecycle = "2.11.1"
 androidx-testRunner = "1.7.0"
+coil = "3.7.0"
 composeMultiplatform = "1.13.0"
 datastore = "1.3.0"
 kotlin = "2.5.0"
@@ -14,6 +15,7 @@ ksp = "2.3.15"
 material3 = "1.13.0"
 okio = "3.18.2"
 room = "2.8.5"
+rssparser = "6.2.0"
 sqlite = "2.7.1"
 
 [libraries]
@@ -24,6 +26,9 @@ androidx-lifecycle-runtimeCompose = { module = "androidx.lifecycle:lifecycle-run
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
+coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
+rssparser = { module = "com.prof18.rssparser:rssparser", version.ref = "rssparser" }
 squareup-okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "composeMultiplatform" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeMultiplatform" }

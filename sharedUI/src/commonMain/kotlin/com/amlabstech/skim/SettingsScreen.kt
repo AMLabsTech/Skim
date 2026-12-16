@@ -35,12 +35,14 @@ import androidx.compose.ui.window.Dialog
 import com.amlabstech.skim.data.AppSettings
 import com.amlabstech.skim.data.AppTheme
 import com.amlabstech.skim.data.OpenLinksIn
+import com.amlabstech.skim.data.ZoomType
 
 private enum class ActiveSettingsDialog {
     RefreshInterval,
     OpenLinksIn,
     TextSize,
     Theme,
+    ZoomType,
     About,
 }
 
@@ -52,6 +54,7 @@ fun SettingsScreen(
     onOpenLinksInChange: (OpenLinksIn) -> Unit,
     onTextSizeChange: (Int) -> Unit,
     onThemeChange: (AppTheme) -> Unit,
+    onZoomTypeChange: (ZoomType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var activeDialog by remember { mutableStateOf<ActiveSettingsDialog?>(null) }
@@ -128,6 +131,13 @@ fun SettingsScreen(
             }
             item {
                 SettingsRow(
+                    title = "Zoom type",
+                    subtitle = settings.zoomType.label,
+                    onClick = { activeDialog = ActiveSettingsDialog.ZoomType },
+                )
+            }
+            item {
+                SettingsRow(
                     title = "About",
                     subtitle = "App information",
                     onClick = { activeDialog = ActiveSettingsDialog.About },
@@ -176,6 +186,18 @@ fun SettingsScreen(
             onDismiss = { activeDialog = null },
             onSelect = {
                 onThemeChange(it)
+                activeDialog = null
+            },
+        )
+        ActiveSettingsDialog.ZoomType -> OptionPickerDialog(
+            title = "Zoom type",
+            options = ZoomType.entries,
+            selectedOption = settings.zoomType,
+            labelOf = { it.label },
+            footerNote = "Note: Viewport zoom doesn't always work on websites that disable zooming.",
+            onDismiss = { activeDialog = null },
+            onSelect = {
+                onZoomTypeChange(it)
                 activeDialog = null
             },
         )
@@ -273,6 +295,7 @@ private fun <T> OptionPickerDialog(
     options: List<T>,
     selectedOption: T,
     labelOf: (T) -> String,
+    footerNote: String? = null,
     onDismiss: () -> Unit,
     onSelect: (T) -> Unit,
 ) {
@@ -309,6 +332,14 @@ private fun <T> OptionPickerDialog(
                             style = MaterialTheme.typography.bodyLarge,
                         )
                     }
+                }
+                if (footerNote != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = footerNote,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(

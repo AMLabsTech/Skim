@@ -1,12 +1,13 @@
 package com.amlabstech.skim
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,6 +24,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -52,24 +55,50 @@ import com.amlabstech.skim.data.SourceEntity
 fun SourcesScreen(
     sources: List<SourceEntity>,
     onAddSource: (name: String, url: String) -> Unit,
+    onEditSource: (source: SourceEntity, name: String, url: String) -> Unit,
+    onDeleteSources: (ids: Set<Long>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
+    var editingSource by remember { mutableStateOf<SourceEntity?>(null) }
+    var selectedIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    val isSelectionMode = selectedIds.isNotEmpty()
 
     Column(modifier = modifier.fillMaxSize()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = 72.dp)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = "Sources",
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            IconButton(onClick = { showAddDialog = true }) {
-                PlusIcon()
+            if (isSelectionMode) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { selectedIds = emptySet() }) {
+                        CloseIcon()
+                    }
+                    Text(
+                        text = "${selectedIds.size} selected",
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                }
+                IconButton(
+                    onClick = {
+                        onDeleteSources(selectedIds)
+                        selectedIds = emptySet()
+                    },
+                ) {
+                    DeleteIcon(tint = MaterialTheme.colorScheme.error)
+                }
+            } else {
+                Text(
+                    text = "Sources",
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                IconButton(onClick = { showAddDialog = true }) {
+                    PlusIcon()
+                }
             }
         }
 
@@ -93,32 +122,85 @@ fun SourcesScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(sources, key = { it.id }) { source ->
-                    SourceItem(source = source)
+                    val isSelected = source.id in selectedIds
+                    SourceItem(
+                        source = source,
+                        isSelectionMode = isSelectionMode,
+                        isSelected = isSelected,
+                        onClick = {
+                            if (isSelectionMode) {
+                                selectedIds = if (isSelected) {
+                                    selectedIds - source.id
+                                } else {
+                                    selectedIds + source.id
+                                }
+                            } else {
+                                editingSource = source
+                            }
+                        },
+                        onLongClick = {
+                            selectedIds = if (isSelected) {
+                                selectedIds - source.id
+                            } else {
+                                selectedIds + source.id
+                            }
+                        },
+                    )
                 }
             }
         }
     }
 
     if (showAddDialog) {
-        AddSourceDialog(
+        SourceFormDialog(
+            title = "Add Source",
+            confirmLabel = "Add",
             onDismiss = { showAddDialog = false },
-            onAdd = { name, url ->
+            onConfirm = { name, url ->
                 onAddSource(name, url)
                 showAddDialog = false
             },
         )
     }
+
+    editingSource?.let { source ->
+        SourceFormDialog(
+            title = "Edit Source",
+            confirmLabel = "Save",
+            initialName = source.name,
+            initialUrl = source.url,
+            onDismiss = { editingSource = null },
+            onConfirm = { name, url ->
+                onEditSource(source, name, url)
+                editingSource = null
+            },
+        )
+    }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun SourceItem(source: SourceEntity) {
+private fun SourceItem(
+    source: SourceEntity,
+    isSelectionMode: Boolean,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .background(
+                if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                else Color.Transparent,
+            )
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
+            .padding(horizontal = 16.dp, vertical = 10.dp)
             .height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -151,16 +233,27 @@ private fun SourceItem(source: SourceEntity) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
+
+        if (isSelectionMode) {
+            Checkbox(
+                checked = isSelected,
+                onCheckedChange = { onClick() },
+            )
+        }
     }
 }
 
 @Composable
-private fun AddSourceDialog(
+private fun SourceFormDialog(
+    title: String,
+    confirmLabel: String,
+    initialName: String = "",
+    initialUrl: String = "",
     onDismiss: () -> Unit,
-    onAdd: (name: String, url: String) -> Unit,
+    onConfirm: (name: String, url: String) -> Unit,
 ) {
-    var name by remember { mutableStateOf("") }
-    var url by remember { mutableStateOf("") }
+    var name by remember(initialName) { mutableStateOf(initialName) }
+    var url by remember(initialUrl) { mutableStateOf(initialUrl) }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -173,7 +266,7 @@ private fun AddSourceDialog(
                     .padding(24.dp),
             ) {
                 Text(
-                    text = "Add Source",
+                    text = title,
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -203,10 +296,10 @@ private fun AddSourceDialog(
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
-                        onClick = { onAdd(name.trim(), url.trim()) },
+                        onClick = { onConfirm(name.trim(), url.trim()) },
                         enabled = name.isNotBlank() && url.isNotBlank(),
                     ) {
-                        Text("Add")
+                        Text(confirmLabel)
                     }
                 }
             }
@@ -222,6 +315,30 @@ private fun PlusIcon(tint: Color = LocalContentColor.current) {
         val inset = size.width * 0.2f
         drawLine(tint, Offset(half, inset), Offset(half, size.height - inset), stroke, StrokeCap.Round)
         drawLine(tint, Offset(inset, half), Offset(size.width - inset, half), stroke, StrokeCap.Round)
+    }
+}
+
+@Composable
+private fun CloseIcon(tint: Color = LocalContentColor.current) {
+    Canvas(modifier = Modifier.size(22.dp)) {
+        val stroke = 2.dp.toPx()
+        val inset = size.width * 0.22f
+        drawLine(tint, Offset(inset, inset), Offset(size.width - inset, size.height - inset), stroke, StrokeCap.Round)
+        drawLine(tint, Offset(size.width - inset, inset), Offset(inset, size.height - inset), stroke, StrokeCap.Round)
+    }
+}
+
+@Composable
+private fun DeleteIcon(tint: Color = LocalContentColor.current) {
+    Canvas(modifier = Modifier.size(22.dp)) {
+        val stroke = 2.dp.toPx()
+        val w = size.width
+        val h = size.height
+        drawLine(tint, Offset(w * 0.2f, h * 0.26f), Offset(w * 0.8f, h * 0.26f), stroke, StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.38f, h * 0.16f), Offset(w * 0.62f, h * 0.16f), stroke, StrokeCap.Round)
+        drawRect(tint, Offset(w * 0.28f, h * 0.26f), Size(w * 0.44f, h * 0.58f), style = Stroke(stroke))
+        drawLine(tint, Offset(w * 0.42f, h * 0.4f), Offset(w * 0.42f, h * 0.7f), stroke, StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.58f, h * 0.4f), Offset(w * 0.58f, h * 0.7f), stroke, StrokeCap.Round)
     }
 }
 
