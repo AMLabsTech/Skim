@@ -1,49 +1,139 @@
 package com.amlabstech.skim
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.safeContentPadding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.tooling.preview.Preview
-import org.jetbrains.compose.resources.painterResource
+import androidx.compose.ui.unit.dp
+import com.amlabstech.skim.data.SourceEntity
+import com.amlabstech.skim.data.SourceRepository
+import kotlinx.coroutines.launch
 
-import skim.sharedui.generated.resources.Res
-import skim.sharedui.generated.resources.compose_multiplatform
+private enum class NavDestination(val label: String) {
+    Feed("Feed"),
+    Sources("Sources"),
+    Saved("Saved"),
+    Settings("Settings"),
+}
 
 @Composable
 @Preview
-fun App() {
+fun App(sourceRepository: SourceRepository? = null) {
     MaterialTheme {
-        var showContent by remember { mutableStateOf(false) }
-        Column(
-            modifier = Modifier
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .safeContentPadding()
-                .fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Button(onClick = { showContent = !showContent }) {
-                Text("Click me!")
-            }
-            AnimatedVisibility(showContent) {
-                val greeting = remember { Greeting().greet() }
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Image(painterResource(Res.drawable.compose_multiplatform), null)
-                    Text("Compose: $greeting")
+        var currentDestination by remember { mutableStateOf(NavDestination.Feed) }
+        val coroutineScope = rememberCoroutineScope()
+        var previewSources by remember { mutableStateOf(emptyList<SourceEntity>()) }
+        val sources = if (sourceRepository != null) {
+            sourceRepository.observeSources().collectAsState(initial = emptyList()).value
+        } else {
+            previewSources
+        }
+
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            bottomBar = {
+                NavigationBar {
+                    NavDestination.entries.forEach { destination ->
+                        NavigationBarItem(
+                            selected = currentDestination == destination,
+                            onClick = { currentDestination = destination },
+                            icon = { NavIcon(destination) },
+                            label = { Text(destination.label) },
+                        )
+                    }
+                }
+            },
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                contentAlignment = Alignment.Center,
+            ) {
+                when (currentDestination) {
+                    NavDestination.Sources -> SourcesScreen(
+                        sources = sources,
+                        onAddSource = { name, url ->
+                            if (sourceRepository != null) {
+                                coroutineScope.launch {
+                                    sourceRepository.addSource(name = name, url = url)
+                                }
+                            } else {
+                                previewSources = listOf(
+                                    SourceEntity(
+                                        id = (previewSources.maxOfOrNull { it.id } ?: 0L) + 1L,
+                                        name = name,
+                                        url = url,
+                                    ),
+                                ) + previewSources
+                            }
+                        },
+                    )
+                    else -> PageContent(currentDestination)
                 }
             }
         }
     }
 }
+
+@Composable
+private fun PageContent(destination: NavDestination) {
+    Text(
+        text = destination.label,
+        style = MaterialTheme.typography.headlineMedium,
+    )
+}
+
+@Composable
+private fun NavIcon(destination: NavDestination, tint: Color = androidx.compose.material3.LocalContentColor.current) {
+    Canvas(modifier = Modifier.size(22.dp)) {
+        val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+        val w = size.width
+        val h = size.height
+        when (destination) {
+            NavDestination.Feed -> {
+                drawRoundRect(tint, Offset(w * 0.12f, h * 0.15f), Size(w * 0.76f, h * 0.7f), CornerRadius(3.dp.toPx()), style = stroke)
+                drawLine(tint, Offset(w * 0.28f, h * 0.4f), Offset(w * 0.72f, h * 0.4f), strokeWidth = stroke.width, cap = StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.28f, h * 0.6f), Offset(w * 0.6f, h * 0.6f), strokeWidth = stroke.width, cap = StrokeCap.Round)
+            }
+            NavDestination.Sources -> {
+                drawCircle(tint, radius = w * 0.12f, center = Offset(w * 0.25f, h * 0.75f))
+                drawArc(tint, startAngle = -90f, sweepAngle = 90f, useCenter = false, topLeft = Offset(w * -0.15f, h * 0.35f), size = Size(w * 0.8f, h * 0.8f), style = stroke)
+                drawArc(tint, startAngle = -90f, sweepAngle = 90f, useCenter = false, topLeft = Offset(w * -0.45f, h * 0.1f), size = Size(w * 1.3f, h * 1.3f), style = stroke)
+            }
+            NavDestination.Saved -> {
+                val path = Path().apply {
+                    moveTo(w * 0.25f, h * 0.15f)
+                    lineTo(w * 0.75f, h * 0.15f)
+                    lineTo(w * 0.75f, h * 0.85f)
+                    lineTo(w * 0.5f, h * 0.65f)
+                    lineTo(w * 0.25f, h * 0.85f)
+                    close()
+                }
+                drawPath(path, tint, style = stroke)
+            }
+            NavDestination.Settings -> {
+                drawCircle(tint, radius = w * 0.18f, style = stroke)
+                drawCircle(tint, radius = w * 0.36f, style = Stroke(width = 2.dp.toPx()))
+            }
+        }
+    }
+}
+
