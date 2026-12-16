@@ -64,4 +64,21 @@ class SourceRepository(
         }
         return items
     }
+
+    suspend fun parseSourceIcons(sources: List<SourceEntity>): Map<Long, String> {
+        val icons = mutableMapOf<Long, String>()
+        for (source in sources) {
+            if (source.xml.isBlank()) continue
+            val iconUrl = runCatching { rssParser.parse(source.xml) }
+                .getOrNull()
+                ?.image
+                ?.url
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+            if (iconUrl != null) {
+                icons[source.id] = iconUrl
+            }
+        }
+        return icons
+    }
 }

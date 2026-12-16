@@ -40,20 +40,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import coil3.compose.AsyncImage
 import com.amlabstech.skim.data.SourceEntity
 
 @Composable
 fun SourcesScreen(
     sources: List<SourceEntity>,
+    sourceIcons: Map<Long, String> = emptyMap(),
     onAddSource: (name: String, url: String) -> Unit,
     onEditSource: (source: SourceEntity, name: String, url: String) -> Unit,
     onDeleteSources: (ids: Set<Long>) -> Unit,
@@ -127,6 +131,7 @@ fun SourcesScreen(
                     val isSelected = source.id in selectedIds
                     SourceItem(
                         source = source,
+                        iconUrl = sourceIcons[source.id],
                         isSelectionMode = isSelectionMode,
                         isSelected = isSelected,
                         onClick = {
@@ -184,6 +189,7 @@ fun SourcesScreen(
 @Composable
 private fun SourceItem(
     source: SourceEntity,
+    iconUrl: String?,
     isSelectionMode: Boolean,
     isSelected: Boolean,
     onClick: () -> Unit,
@@ -208,14 +214,20 @@ private fun SourceItem(
         Box(
             modifier = Modifier
                 .fillMaxHeight()
-                .aspectRatio(1f)
-                .background(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = RoundedCornerShape(8.dp),
-                ),
+                .aspectRatio(1f, matchHeightConstraintsFirst = true)
+                .clip(RoundedCornerShape(8.dp))
+                .background(MaterialTheme.colorScheme.secondaryContainer),
             contentAlignment = Alignment.Center,
         ) {
             SourceItemIcon(tint = MaterialTheme.colorScheme.onSecondaryContainer)
+            if (!iconUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = iconUrl,
+                    contentDescription = source.name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
         }
 
         Column(modifier = Modifier.weight(1f)) {
