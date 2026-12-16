@@ -1,6 +1,7 @@
 package com.amlabstech.skim
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -10,6 +11,8 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,6 +25,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.amlabstech.skim.data.AppSettings
+import com.amlabstech.skim.data.AppTheme
+import com.amlabstech.skim.data.SettingsRepository
 import com.amlabstech.skim.data.SourceEntity
 import com.amlabstech.skim.data.SourceRepository
 import kotlinx.coroutines.launch
@@ -35,16 +41,35 @@ private enum class NavDestination(val label: String) {
 
 @Composable
 @Preview
-fun App(sourceRepository: SourceRepository? = null) {
-    MaterialTheme {
+fun App(
+    sourceRepository: SourceRepository? = null,
+    settingsRepository: SettingsRepository? = null,
+) {
+    val coroutineScope = rememberCoroutineScope()
+    var previewSources by remember { mutableStateOf(emptyList<SourceEntity>()) }
+    var previewSettings by remember { mutableStateOf(AppSettings()) }
+
+    val sources = if (sourceRepository != null) {
+        sourceRepository.observeSources().collectAsState(initial = emptyList()).value
+    } else {
+        previewSources
+    }
+    val settings = if (settingsRepository != null) {
+        settingsRepository.settings.collectAsState(initial = AppSettings()).value
+    } else {
+        previewSettings
+    }
+
+    val useDarkTheme = when (settings.theme) {
+        AppTheme.Light -> false
+        AppTheme.Dark -> true
+        AppTheme.System -> isSystemInDarkTheme()
+    }
+
+    MaterialTheme(
+        colorScheme = if (useDarkTheme) darkColorScheme() else lightColorScheme(),
+    ) {
         var currentDestination by remember { mutableStateOf(NavDestination.Feed) }
-        val coroutineScope = rememberCoroutineScope()
-        var previewSources by remember { mutableStateOf(emptyList<SourceEntity>()) }
-        val sources = if (sourceRepository != null) {
-            sourceRepository.observeSources().collectAsState(initial = emptyList()).value
-        } else {
-            previewSources
-        }
 
         Scaffold(
             modifier = Modifier.fillMaxSize(),
@@ -83,6 +108,44 @@ fun App(sourceRepository: SourceRepository? = null) {
                                         url = url,
                                     ),
                                 ) + previewSources
+                            }
+                        },
+                    )
+                    NavDestination.Settings -> SettingsScreen(
+                        settings = settings,
+                        onNotifyNewArticlesChange = { enabled ->
+                            if (settingsRepository != null) {
+                                coroutineScope.launch { settingsRepository.setNotifyNewArticles(enabled) }
+                            } else {
+                                previewSettings = previewSettings.copy(notifyNewArticles = enabled)
+                            }
+                        },
+                        onRefreshIntervalChange = { minutes ->
+                            if (settingsRepository != null) {
+                                coroutineScope.launch { settingsRepository.setRefreshIntervalMinutes(minutes) }
+                            } else {
+                                previewSettings = previewSettings.copy(refreshIntervalMinutes = minutes)
+                            }
+                        },
+                        onOpenLinksInChange = { option ->
+                            if (settingsRepository != null) {
+                                coroutineScope.launch { settingsRepository.setOpenLinksIn(option) }
+                            } else {
+                                previewSettings = previewSettings.copy(openLinksIn = option)
+                            }
+                        },
+                        onTextSizeChange = { sizePx ->
+                            if (settingsRepository != null) {
+                                coroutineScope.launch { settingsRepository.setTextSizePx(sizePx) }
+                            } else {
+                                previewSettings = previewSettings.copy(textSizePx = sizePx)
+                            }
+                        },
+                        onThemeChange = { theme ->
+                            if (settingsRepository != null) {
+                                coroutineScope.launch { settingsRepository.setTheme(theme) }
+                            } else {
+                                previewSettings = previewSettings.copy(theme = theme)
                             }
                         },
                     )
