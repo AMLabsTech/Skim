@@ -24,6 +24,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val OPEN_LINKS_IN = stringPreferencesKey("open_links_in")
         val TEXT_SIZE_PX = intPreferencesKey("text_size_px")
         val THEME = stringPreferencesKey("theme")
+        val ZOOM_TYPE = stringPreferencesKey("zoom_type")
     }
 
     val settings: Flow<AppSettings> = dataStore.data.map { prefs ->
@@ -37,6 +38,9 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             theme = prefs[Keys.THEME]
                 ?.let { name -> AppTheme.entries.firstOrNull { it.name == name } }
                 ?: AppTheme.System,
+            zoomType = prefs[Keys.ZOOM_TYPE]
+                ?.let { name -> ZoomType.entries.firstOrNull { it.name == name } }
+                ?: ZoomType.TextZoom,
         )
     }
 
@@ -58,5 +62,9 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setTheme(theme: AppTheme) {
         dataStore.edit { it[Keys.THEME] = theme.name }
+    }
+
+    suspend fun setZoomType(zoomType: ZoomType) {
+        dataStore.edit { it[Keys.ZOOM_TYPE] = zoomType.name }
     }
 }

@@ -9,4 +9,5 @@ data class SourceEntity(
     val id: Long = 0,
     val name: String,
     val url: String,
+    val xml: String = "",
 )

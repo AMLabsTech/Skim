@@ -33,11 +33,13 @@ kotlin {
     }
     sourceSets {
         androidMain.dependencies {
+            implementation(libs.coil.network.okhttp)
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.compose.uiTooling)
         }
         commonMain.dependencies {
             api(project(":sharedLogic"))
+            implementation(libs.coil.compose)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)
