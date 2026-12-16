@@ -1,0 +1,20 @@
+package com.amlabstech.skim.data
+
+enum class OpenLinksIn(val label: String) {
+    InAppBrowser("In-App Browser"),
+    Browser("Browser"),
+}
+
+enum class AppTheme(val label: String) {
+    Light("Light"),
+    Dark("Dark"),
+    System("System"),
+}
+
+data class AppSettings(
+    val notifyNewArticles: Boolean = true,
+    val refreshIntervalMinutes: Int = 30,
+    val openLinksIn: OpenLinksIn = OpenLinksIn.InAppBrowser,
+    val textSizePx: Int = 16,
+    val theme: AppTheme = AppTheme.System,
+)

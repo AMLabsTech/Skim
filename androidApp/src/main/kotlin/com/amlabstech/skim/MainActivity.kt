@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import com.amlabstech.skim.data.getSettingsRepository
 import com.amlabstech.skim.data.getSourceRepository
 
 class MainActivity : ComponentActivity() {
@@ -13,9 +14,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        val repository = getSourceRepository(applicationContext)
+        val sourceRepository = getSourceRepository(applicationContext)
+        val settingsRepository = getSettingsRepository(applicationContext)
         setContent {
-            App(sourceRepository = repository)
+            App(
+                sourceRepository = sourceRepository,
+                settingsRepository = settingsRepository,
+            )
         }
     }
 }

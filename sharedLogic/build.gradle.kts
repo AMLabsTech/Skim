@@ -37,8 +37,11 @@ kotlin {
     }
     sourceSets {
         commonMain.dependencies {
+            implementation(libs.androidx.datastore.core)
+            implementation(libs.androidx.datastore.preferences.core)
             implementation(libs.androidx.room.runtime)
             implementation(libs.androidx.sqlite.bundled)
+            implementation(libs.squareup.okio)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
