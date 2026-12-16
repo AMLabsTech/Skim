@@ -52,6 +52,7 @@ fun App(
     var previewSources by remember { mutableStateOf(emptyList<SourceEntity>()) }
     var previewSettings by remember { mutableStateOf(AppSettings()) }
     var feedItems by remember { mutableStateOf(emptyList<FeedItem>()) }
+    var sourceIcons by remember { mutableStateOf<Map<Long, String>>(emptyMap()) }
     var selectedSourceFilter by remember { mutableStateOf<Long?>(null) }
     var isRefreshing by remember { mutableStateOf(false) }
 
@@ -69,6 +70,7 @@ fun App(
     LaunchedEffect(sourceRepository, sources) {
         if (sourceRepository != null) {
             feedItems = sourceRepository.parseFeedItems(sources)
+            sourceIcons = sourceRepository.parseSourceIcons(sources)
         }
     }
 
@@ -147,6 +149,7 @@ fun App(
                     )
                     NavDestination.Sources -> SourcesScreen(
                         sources = sources,
+                        sourceIcons = sourceIcons,
                         onAddSource = { name, url ->
                             if (sourceRepository != null) {
                                 coroutineScope.launch {
