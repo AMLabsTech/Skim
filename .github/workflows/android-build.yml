@@ -31,4 +31,4 @@ jobs:
         with:
           name: app-release-unsigned
           path: |
-            androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk
+            androidApp/build/outputs/apk/release/*.apk
