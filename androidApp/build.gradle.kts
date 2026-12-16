@@ -47,6 +47,8 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // Use the default debug/development certificate
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
     compileOptions {
