@@ -11,10 +11,11 @@ import androidx.sqlite.execSQL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
-@Database(entities = [SourceEntity::class], version = 2)
+@Database(entities = [SourceEntity::class, FeedItemEntity::class], version = 3)
 @ConstructedBy(SkimDatabaseConstructor::class)
 abstract class SkimDatabase : RoomDatabase() {
     abstract fun sourceDao(): SourceDao
+    abstract fun feedItemDao(): FeedItemDao
 }
 
 @Suppress("KotlinNoActualForExpect")
@@ -28,9 +29,26 @@ private val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
+private val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE sources DROP COLUMN xml")
+        connection.execSQL("ALTER TABLE sources ADD COLUMN iconUrl TEXT")
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `feed_items` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`sourceId` INTEGER NOT NULL, `guid` TEXT NOT NULL, `title` TEXT NOT NULL, `imageUrl` TEXT, " +
+                    "`pubDate` TEXT, `link` TEXT, FOREIGN KEY(`sourceId`) REFERENCES `sources`(`id`) " +
+                    "ON UPDATE NO ACTION ON DELETE CASCADE)",
+        )
+        connection.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_feed_items_sourceId_guid` " +
+                    "ON `feed_items` (`sourceId`, `guid`)",
+        )
+    }
+}
+
 fun buildSkimDatabase(builder: RoomDatabase.Builder<SkimDatabase>): SkimDatabase =
     builder
-        .addMigrations(MIGRATION_1_2)
+        .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()

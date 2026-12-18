@@ -13,7 +13,7 @@ fun getSkimDatabase(context: Context): SkimDatabase =
     }
 
 fun getSourceRepository(context: Context): SourceRepository =
-    SourceRepository(getSkimDatabase(context).sourceDao())
+    getSkimDatabase(context).let { SourceRepository(it.sourceDao(), it.feedItemDao()) }
 
 fun getDatabaseBuilder(context: Context): RoomDatabase.Builder<SkimDatabase> {
     val appContext = context.applicationContext

@@ -14,13 +14,13 @@ interface SourceDao {
     suspend fun getAll(): List<SourceEntity>
 
     @Insert
-    suspend fun insert(source: SourceEntity)
+    suspend fun insert(source: SourceEntity): Long
 
-    @Query("UPDATE sources SET name = :name, url = :url, xml = :xml WHERE id = :id")
-    suspend fun update(id: Long, name: String, url: String, xml: String)
+    @Query("UPDATE sources SET name = :name, url = :url WHERE id = :id")
+    suspend fun update(id: Long, name: String, url: String)
 
-    @Query("UPDATE sources SET xml = :xml WHERE id = :id")
-    suspend fun updateXml(id: Long, xml: String)
+    @Query("UPDATE sources SET iconUrl = :iconUrl WHERE id = :id")
+    suspend fun updateIcon(id: Long, iconUrl: String?)
 
     @Query("DELETE FROM sources WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<Long>)

@@ -2,25 +2,32 @@ package com.amlabstech.skim.data
 
 import com.prof18.rssparser.RssParser
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 class SourceRepository(
     private val sourceDao: SourceDao,
+    private val feedItemDao: FeedItemDao,
     private val rssParser: RssParser = RssParser(),
 ) {
     fun observeSources(): Flow<List<SourceEntity>> = sourceDao.observeAll()
 
+    fun observeFeedItems(): Flow<List<FeedItem>> =
+        feedItemDao.observeAll().map { items ->
+            items.map { it.copy(pubDate = formatPubDate(it.pubDate)) }
+        }
+
     suspend fun addSource(name: String, url: String) {
-        val xml = runCatching { fetchUrlText(url) }.getOrDefault("")
-        sourceDao.insert(SourceEntity(name = name, url = url, xml = xml))
+        val id = sourceDao.insert(SourceEntity(name = name, url = url))
+        syncSource(id, url)
     }
 
     suspend fun updateSource(source: SourceEntity, name: String, url: String) {
-        val xml = if (url != source.url) {
-            runCatching { fetchUrlText(url) }.getOrDefault("")
-        } else {
-            source.xml
+        sourceDao.update(id = source.id, name = name, url = url)
+        if (url != source.url) {
+            feedItemDao.deleteBySource(source.id)
+            sourceDao.updateIcon(source.id, null)
+            syncSource(source.id, url)
         }
-        sourceDao.update(id = source.id, name = name, url = url, xml = xml)
     }
 
     suspend fun deleteSources(ids: Set<Long>) {
@@ -30,55 +37,31 @@ class SourceRepository(
     }
 
     suspend fun refreshAllSources() {
-        val sources = sourceDao.getAll()
-        for (source in sources) {
-            runCatching { fetchUrlText(source.url) }
-                .onSuccess { xml ->
-                    if (xml.isNotBlank()) {
-                        sourceDao.updateXml(source.id, xml)
-                    }
-                }
+        for (source in sourceDao.getAll()) {
+            syncSource(source.id, source.url)
         }
     }
 
-    suspend fun parseFeedItems(sources: List<SourceEntity>): List<FeedItem> {
-        val items = mutableListOf<FeedItem>()
-        for (source in sources) {
-            if (source.xml.isBlank()) continue
-            val channel = runCatching { rssParser.parse(source.xml) }.getOrNull() ?: continue
-            channel.items.forEachIndexed { index, item ->
-                val title = item.title?.trim().orEmpty()
-                if (title.isNotEmpty()) {
-                    items += FeedItem(
-                        id = "${source.id}:${item.guid ?: item.link ?: "$index:$title"}",
-                        title = title,
-                        imageUrl = item.image ?: channel.image?.url,
-                        sourceId = source.id,
-                        sourceName = source.name,
-                        link = item.link,
-                        pubDate = formatPubDate(item.pubDate),
-                        author = item.author?.trim()?.takeIf { it.isNotEmpty() },
-                    )
-                }
+    private suspend fun syncSource(sourceId: Long, url: String) {
+        val xml = runCatching { fetchUrlText(url) }.getOrNull()?.takeIf { it.isNotBlank() } ?: return
+        val channel = runCatching { rssParser.parse(xml) }.getOrNull() ?: return
+        sourceDao.updateIcon(sourceId, channel.image?.url?.trim()?.takeIf { it.isNotEmpty() })
+        val entities = channel.items.mapNotNull { item ->
+            val title = item.title?.trim().orEmpty()
+            if (title.isEmpty()) {
+                null
+            } else {
+                FeedItemEntity(
+                    sourceId = sourceId,
+                    guid = item.guid ?: item.link ?: title,
+                    title = title,
+                    imageUrl = item.image ?: channel.image?.url,
+                    pubDate = item.pubDate,
+                    link = item.link,
+                )
             }
         }
-        return items
-    }
-
-    suspend fun parseSourceIcons(sources: List<SourceEntity>): Map<Long, String> {
-        val icons = mutableMapOf<Long, String>()
-        for (source in sources) {
-            if (source.xml.isBlank()) continue
-            val iconUrl = runCatching { rssParser.parse(source.xml) }
-                .getOrNull()
-                ?.image
-                ?.url
-                ?.trim()
-                ?.takeIf { it.isNotEmpty() }
-            if (iconUrl != null) {
-                icons[source.id] = iconUrl
-            }
-        }
-        return icons
+        // Oldest first, so newer items get higher ids and sort first.
+        feedItemDao.insertAll(entities.asReversed())
     }
 }

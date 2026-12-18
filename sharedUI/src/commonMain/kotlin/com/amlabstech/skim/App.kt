@@ -51,8 +51,6 @@ fun App(
     val coroutineScope = rememberCoroutineScope()
     var previewSources by remember { mutableStateOf(emptyList<SourceEntity>()) }
     var previewSettings by remember { mutableStateOf(AppSettings()) }
-    var feedItems by remember { mutableStateOf(emptyList<FeedItem>()) }
-    var sourceIcons by remember { mutableStateOf<Map<Long, String>>(emptyMap()) }
     var selectedSourceFilter by remember { mutableStateOf<Long?>(null) }
     var isRefreshing by remember { mutableStateOf(false) }
 
@@ -67,11 +65,10 @@ fun App(
         previewSettings
     }
 
-    LaunchedEffect(sourceRepository, sources) {
-        if (sourceRepository != null) {
-            feedItems = sourceRepository.parseFeedItems(sources)
-            sourceIcons = sourceRepository.parseSourceIcons(sources)
-        }
+    val feedItemsFlow = remember(sourceRepository) { sourceRepository?.observeFeedItems() }
+    val feedItems = feedItemsFlow?.collectAsState(initial = emptyList())?.value ?: emptyList<FeedItem>()
+    val sourceIcons = remember(sources) {
+        sources.mapNotNull { source -> source.iconUrl?.let { source.id to it } }.toMap()
     }
 
     LaunchedEffect(sourceRepository, settings.refreshIntervalMinutes) {
@@ -281,4 +278,3 @@ private fun NavIcon(destination: NavDestination, tint: Color = androidx.compose.
         }
     }
 }
-
