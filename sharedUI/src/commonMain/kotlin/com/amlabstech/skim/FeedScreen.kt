@@ -51,9 +51,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -361,9 +363,10 @@ private fun FeedListItem(
                     .size(96.dp)
                     .aspectRatio(1f)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                    .background(MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
+                FeedRssIcon(tint = MaterialTheme.colorScheme.onSecondaryContainer)
                 if (!item.imageUrl.isNullOrBlank()) {
                     AsyncImage(
                         model = item.imageUrl,
@@ -540,5 +543,16 @@ private fun BookmarkIcon(tint: Color = MaterialTheme.colorScheme.primary) {
             close()
         }
         drawPath(path, tint)
+    }
+}
+@Composable
+private fun FeedRssIcon(tint: Color = LocalContentColor.current) {
+    Canvas(modifier = Modifier.size(32.dp)) {
+        val stroke = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
+        val w = size.width
+        val h = size.height
+        drawCircle(tint, radius = w * 0.12f, center = Offset(w * 0.25f, h * 0.75f))
+        drawArc(tint, -90f, 90f, false, Offset(w * -0.15f, h * 0.35f), Size(w * 0.8f, h * 0.8f), style = stroke)
+        drawArc(tint, -90f, 90f, false, Offset(w * -0.45f, h * 0.1f), Size(w * 1.3f, h * 1.3f), style = stroke)
     }
 }

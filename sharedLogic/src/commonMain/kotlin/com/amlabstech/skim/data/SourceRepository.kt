@@ -160,7 +160,7 @@ class SourceRepository(
         if (!isInitialFetch && notifyNewArticles) {
             orderedEntities.forEachIndexed { index, item ->
                 if (!item.isRead && insertedRowIds.getOrNull(index) != -1L) {
-                    notifyNewArticle(sourceName = sourceName, title = item.title)
+                    notifyNewArticle(sourceName = sourceName, title = item.title, imageUrl = item.imageUrl)
                 }
             }
         }
