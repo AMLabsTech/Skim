@@ -2,7 +2,6 @@ package com.amlabstech.skim.data
 
 import com.prof18.rssparser.RssParser
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 
 class SourceRepository(
     private val sourceDao: SourceDao,
@@ -11,10 +10,7 @@ class SourceRepository(
 ) {
     fun observeSources(): Flow<List<SourceEntity>> = sourceDao.observeAll()
 
-    fun observeFeedItems(): Flow<List<FeedItem>> =
-        feedItemDao.observeAll().map { items ->
-            items.map { it.copy(pubDate = formatPubDate(it.pubDate)) }
-        }
+    fun observeFeedItems(): Flow<List<FeedItem>> = feedItemDao.observeAll()
 
     suspend fun addSource(name: String, url: String) {
         val id = sourceDao.insert(SourceEntity(name = name, url = url))
@@ -56,7 +52,7 @@ class SourceRepository(
                     guid = item.guid ?: item.link ?: title,
                     title = title,
                     imageUrl = item.image ?: channel.image?.url,
-                    pubDate = item.pubDate,
+                    pubDate = parsePubDate(item.pubDate),
                     link = item.link,
                 )
             }

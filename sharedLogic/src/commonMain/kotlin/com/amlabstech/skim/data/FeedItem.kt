@@ -7,5 +7,5 @@ data class FeedItem(
     val sourceId: Long,
     val sourceName: String,
     val link: String?,
-    val pubDate: String?,
+    val pubDate: Long?,
 )

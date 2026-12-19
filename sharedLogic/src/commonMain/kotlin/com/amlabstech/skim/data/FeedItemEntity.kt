@@ -24,6 +24,6 @@ data class FeedItemEntity(
     val guid: String,
     val title: String,
     val imageUrl: String?,
-    val pubDate: String?,
+    val pubDate: Long?,
     val link: String?,
 )

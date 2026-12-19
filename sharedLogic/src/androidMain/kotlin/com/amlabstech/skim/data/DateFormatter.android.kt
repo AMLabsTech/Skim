@@ -1,6 +1,7 @@
 package com.amlabstech.skim.data
 
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
@@ -18,9 +19,13 @@ private val inputPatterns = listOf(
     "yyyy-MM-dd",
 )
 
-actual fun formatPubDate(raw: String?): String? {
+actual fun formatTimestamp(millis: Long?): String? {
+    if (millis == null) return null
+    return SimpleDateFormat("HH:mm dd/MM/yyyy", Locale.getDefault()).format(Date(millis))
+}
+
+actual fun parsePubDate(raw: String?): Long? {
     val trimmed = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-    val outputFormat = SimpleDateFormat("HH:mm dd/MM/yyyy", Locale.getDefault())
     for (pattern in inputPatterns) {
         val parser = SimpleDateFormat(pattern, Locale.US).apply {
             isLenient = true
@@ -30,8 +35,8 @@ actual fun formatPubDate(raw: String?): String? {
         }
         val parsed = runCatching { parser.parse(trimmed) }.getOrNull()
         if (parsed != null) {
-            return outputFormat.format(parsed)
+            return parsed.time
         }
     }
-    return trimmed
+    return null
 }

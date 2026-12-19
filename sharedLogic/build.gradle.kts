@@ -17,6 +17,9 @@ kotlin {
             isStatic = true
         }
     }
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
     android {
         namespace = "com.amlabstech.skim.sharedLogic"
         compileSdk {

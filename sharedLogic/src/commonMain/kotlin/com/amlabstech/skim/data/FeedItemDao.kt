@@ -14,7 +14,7 @@ interface FeedItemDao {
                s.name AS sourceName, fi.link AS link, fi.pubDate AS pubDate
         FROM feed_items fi
         JOIN sources s ON s.id = fi.sourceId
-        ORDER BY fi.id DESC
+        ORDER BY fi.pubDate DESC, fi.id DESC
         """,
     )
     fun observeAll(): Flow<List<FeedItem>>

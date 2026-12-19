@@ -49,6 +49,7 @@ import androidx.compose.ui.window.Dialog
 import coil3.compose.AsyncImage
 import com.amlabstech.skim.data.FeedItem
 import com.amlabstech.skim.data.SourceEntity
+import com.amlabstech.skim.data.formatTimestamp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -155,7 +156,7 @@ private fun FeedListItem(
 ) {
     val bottomText = remember(item.pubDate, item.sourceName) {
         listOfNotNull(
-            item.pubDate?.takeIf { it.isNotBlank() },
+            formatTimestamp(item.pubDate),
             item.sourceName.takeIf { it.isNotBlank() },
         ).joinToString(" • ")
     }
