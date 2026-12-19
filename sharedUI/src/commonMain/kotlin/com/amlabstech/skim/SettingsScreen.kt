@@ -12,11 +12,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -29,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -44,7 +40,6 @@ import com.amlabstech.skim.data.OpenLinksIn
 import com.amlabstech.skim.data.ZoomType
 
 private enum class ActiveSettingsDialog {
-    RefreshInterval,
     OpenLinksIn,
     Theme,
     ZoomType,
@@ -55,7 +50,6 @@ private enum class ActiveSettingsDialog {
 fun SettingsScreen(
     settings: AppSettings,
     onNotifyNewArticlesChange: (Boolean) -> Unit,
-    onRefreshIntervalChange: (Int) -> Unit,
     onOpenLinksInChange: (OpenLinksIn) -> Unit,
     onThemeChange: (AppTheme) -> Unit,
     onZoomTypeChange: (ZoomType) -> Unit,
@@ -107,13 +101,6 @@ fun SettingsScreen(
             }
             item {
                 SettingsRow(
-                    title = "Refresh interval",
-                    subtitle = "${settings.refreshIntervalMinutes} minutes",
-                    onClick = { activeDialog = ActiveSettingsDialog.RefreshInterval },
-                )
-            }
-            item {
-                SettingsRow(
                     title = "Open links in",
                     subtitle = settings.openLinksIn.label,
                     onClick = { activeDialog = ActiveSettingsDialog.OpenLinksIn },
@@ -144,16 +131,6 @@ fun SettingsScreen(
     }
 
     when (activeDialog) {
-        ActiveSettingsDialog.RefreshInterval -> IntSettingDialog(
-            title = "Refresh interval",
-            label = "Minutes",
-            initialValue = settings.refreshIntervalMinutes,
-            onDismiss = { activeDialog = null },
-            onSave = {
-                onRefreshIntervalChange(it)
-                activeDialog = null
-            },
-        )
         ActiveSettingsDialog.OpenLinksIn -> OptionPickerDialog(
             title = "Open links in",
             options = OpenLinksIn.entries,
@@ -214,65 +191,6 @@ private fun SettingsRow(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-    }
-}
-
-@Composable
-private fun IntSettingDialog(
-    title: String,
-    label: String,
-    initialValue: Int,
-    onDismiss: () -> Unit,
-    onSave: (Int) -> Unit,
-) {
-    var input by remember(initialValue) { mutableStateOf(initialValue.toString()) }
-    val parsed = input.trim().toIntOrNull()?.takeIf { it > 0 }
-
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = MaterialTheme.shapes.large,
-            tonalElevation = 6.dp,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(24.dp),
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.headlineSmall,
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                OutlinedTextField(
-                    value = input,
-                    onValueChange = { value ->
-                        if (value.all { it.isDigit() }) {
-                            input = value
-                        }
-                    },
-                    label = { Text(label) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(modifier = Modifier.height(20.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                ) {
-                    TextButton(onClick = onDismiss) {
-                        Text("Cancel")
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Button(
-                        onClick = { parsed?.let(onSave) },
-                        enabled = parsed != null,
-                    ) {
-                        Text("Save")
-                    }
-                }
-            }
-        }
     }
 }
 

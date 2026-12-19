@@ -31,6 +31,7 @@ import com.amlabstech.skim.data.FeedItem
 import com.amlabstech.skim.data.SettingsRepository
 import com.amlabstech.skim.data.SourceEntity
 import com.amlabstech.skim.data.SourceRepository
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -73,17 +74,21 @@ fun App(
         sources.mapNotNull { source -> source.iconUrl?.let { source.id to it } }.toMap()
     }
 
-    LaunchedEffect(sourceRepository, settings.refreshIntervalMinutes) {
-        if (sourceRepository == null) return@LaunchedEffect
-        val intervalMs = settings.refreshIntervalMinutes.coerceAtLeast(1) * 60_000L
-        while (isActive) {
-            isRefreshing = true
-            try {
-                sourceRepository.refreshAllSources()
-            } finally {
-                isRefreshing = false
+    val sourcesRefreshConfig = remember(sources) {
+        sources.map { it.id to it.refreshIntervalMinutes }
+    }
+    LaunchedEffect(sourceRepository, sourcesRefreshConfig) {
+        if (sourceRepository == null || sources.isEmpty()) return@LaunchedEffect
+        coroutineScope {
+            sources.forEach { source ->
+                launch {
+                    val intervalMs = source.refreshIntervalMinutes.coerceAtLeast(1) * 60_000L
+                    while (isActive) {
+                        sourceRepository.refreshSource(source)
+                        delay(intervalMs)
+                    }
+                }
             }
-            delay(intervalMs)
         }
     }
 
@@ -170,10 +175,14 @@ fun App(
                     NavDestination.Sources -> SourcesScreen(
                         sources = sources,
                         sourceIcons = sourceIcons,
-                        onAddSource = { name, url ->
+                        onAddSource = { name, url, refreshIntervalMinutes ->
                             if (sourceRepository != null) {
                                 coroutineScope.launch {
-                                    sourceRepository.addSource(name = name, url = url)
+                                    sourceRepository.addSource(
+                                        name = name,
+                                        url = url,
+                                        refreshIntervalMinutes = refreshIntervalMinutes,
+                                    )
                                 }
                             } else {
                                 previewSources = listOf(
@@ -181,18 +190,32 @@ fun App(
                                         id = (previewSources.maxOfOrNull { it.id } ?: 0L) + 1L,
                                         name = name,
                                         url = url,
+                                        refreshIntervalMinutes = refreshIntervalMinutes,
                                     ),
                                 ) + previewSources
                             }
                         },
-                        onEditSource = { source, name, url ->
+                        onEditSource = { source, name, url, refreshIntervalMinutes ->
                             if (sourceRepository != null) {
                                 coroutineScope.launch {
-                                    sourceRepository.updateSource(source = source, name = name, url = url)
+                                    sourceRepository.updateSource(
+                                        source = source,
+                                        name = name,
+                                        url = url,
+                                        refreshIntervalMinutes = refreshIntervalMinutes,
+                                    )
                                 }
                             } else {
                                 previewSources = previewSources.map {
-                                    if (it.id == source.id) it.copy(name = name, url = url) else it
+                                    if (it.id == source.id) {
+                                        it.copy(
+                                            name = name,
+                                            url = url,
+                                            refreshIntervalMinutes = refreshIntervalMinutes,
+                                        )
+                                    } else {
+                                        it
+                                    }
                                 }
                             }
                         },
@@ -213,13 +236,6 @@ fun App(
                                 coroutineScope.launch { settingsRepository.setNotifyNewArticles(enabled) }
                             } else {
                                 previewSettings = previewSettings.copy(notifyNewArticles = enabled)
-                            }
-                        },
-                        onRefreshIntervalChange = { minutes ->
-                            if (settingsRepository != null) {
-                                coroutineScope.launch { settingsRepository.setRefreshIntervalMinutes(minutes) }
-                            } else {
-                                previewSettings = previewSettings.copy(refreshIntervalMinutes = minutes)
                             }
                         },
                         onOpenLinksInChange = { option ->

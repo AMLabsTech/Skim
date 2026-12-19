@@ -18,7 +18,6 @@ enum class ZoomType(val label: String) {
 
 data class AppSettings(
     val notifyNewArticles: Boolean = true,
-    val refreshIntervalMinutes: Int = 30,
     val openLinksIn: OpenLinksIn = OpenLinksIn.InAppBrowser,
     val textSizePx: Int = 16,
     val theme: AppTheme = AppTheme.System,

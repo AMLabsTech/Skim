@@ -22,13 +22,29 @@ class SourceRepository(
 
     suspend fun setSaved(itemId: Long, saved: Boolean) = feedItemDao.setSaved(itemId, saved)
 
-    suspend fun addSource(name: String, url: String) {
-        val id = sourceDao.insert(SourceEntity(name = name, url = url))
+    suspend fun addSource(name: String, url: String, refreshIntervalMinutes: Int = 30) {
+        val id = sourceDao.insert(
+            SourceEntity(
+                name = name,
+                url = url,
+                refreshIntervalMinutes = refreshIntervalMinutes.coerceAtLeast(1),
+            ),
+        )
         syncSource(id, url)
     }
 
-    suspend fun updateSource(source: SourceEntity, name: String, url: String) {
-        sourceDao.update(id = source.id, name = name, url = url)
+    suspend fun updateSource(
+        source: SourceEntity,
+        name: String,
+        url: String,
+        refreshIntervalMinutes: Int = source.refreshIntervalMinutes,
+    ) {
+        sourceDao.update(
+            id = source.id,
+            name = name,
+            url = url,
+            refreshIntervalMinutes = refreshIntervalMinutes.coerceAtLeast(1),
+        )
         if (url != source.url) {
             feedItemDao.deleteBySource(source.id)
             sourceDao.updateIcon(source.id, null)
@@ -40,6 +56,10 @@ class SourceRepository(
         if (ids.isNotEmpty()) {
             sourceDao.deleteByIds(ids.toList())
         }
+    }
+
+    suspend fun refreshSource(source: SourceEntity) {
+        syncSource(source.id, source.url)
     }
 
     suspend fun refreshAllSources() {

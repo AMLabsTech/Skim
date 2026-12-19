@@ -58,8 +58,8 @@ import com.amlabstech.skim.data.SourceEntity
 fun SourcesScreen(
     sources: List<SourceEntity>,
     sourceIcons: Map<Long, String> = emptyMap(),
-    onAddSource: (name: String, url: String) -> Unit,
-    onEditSource: (source: SourceEntity, name: String, url: String) -> Unit,
+    onAddSource: (name: String, url: String, refreshIntervalMinutes: Int) -> Unit,
+    onEditSource: (source: SourceEntity, name: String, url: String, refreshIntervalMinutes: Int) -> Unit,
     onDeleteSources: (ids: Set<Long>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -163,8 +163,8 @@ fun SourcesScreen(
             title = "Add Source",
             confirmLabel = "Add",
             onDismiss = { showAddDialog = false },
-            onConfirm = { name, url ->
-                onAddSource(name, url)
+            onConfirm = { name, url, refreshIntervalMinutes ->
+                onAddSource(name, url, refreshIntervalMinutes)
                 showAddDialog = false
             },
         )
@@ -176,9 +176,10 @@ fun SourcesScreen(
             confirmLabel = "Save",
             initialName = source.name,
             initialUrl = source.url,
+            initialRefreshIntervalMinutes = source.refreshIntervalMinutes,
             onDismiss = { editingSource = null },
-            onConfirm = { name, url ->
-                onEditSource(source, name, url)
+            onConfirm = { name, url, refreshIntervalMinutes ->
+                onEditSource(source, name, url, refreshIntervalMinutes)
                 editingSource = null
             },
         )
@@ -244,6 +245,13 @@ private fun SourceItem(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            Text(
+                text = "Refreshes every ${source.refreshIntervalMinutes} min",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
 
         if (isSelectionMode) {
@@ -261,11 +269,16 @@ private fun SourceFormDialog(
     confirmLabel: String,
     initialName: String = "",
     initialUrl: String = "",
+    initialRefreshIntervalMinutes: Int = 30,
     onDismiss: () -> Unit,
-    onConfirm: (name: String, url: String) -> Unit,
+    onConfirm: (name: String, url: String, refreshIntervalMinutes: Int) -> Unit,
 ) {
     var name by remember(initialName) { mutableStateOf(initialName) }
     var url by remember(initialUrl) { mutableStateOf(initialUrl) }
+    var refreshIntervalInput by remember(initialRefreshIntervalMinutes) {
+        mutableStateOf(initialRefreshIntervalMinutes.toString())
+    }
+    val parsedRefreshInterval = refreshIntervalInput.trim().toIntOrNull()?.takeIf { it > 0 }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -298,6 +311,19 @@ private fun SourceFormDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                Spacer(modifier = Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = refreshIntervalInput,
+                    onValueChange = { value ->
+                        if (value.all { it.isDigit() }) {
+                            refreshIntervalInput = value
+                        }
+                    },
+                    label = { Text("Refresh interval (minutes)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Spacer(modifier = Modifier.height(20.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -308,8 +334,12 @@ private fun SourceFormDialog(
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
-                        onClick = { onConfirm(name.trim(), url.trim()) },
-                        enabled = name.isNotBlank() && url.isNotBlank(),
+                        onClick = {
+                            parsedRefreshInterval?.let { interval ->
+                                onConfirm(name.trim(), url.trim(), interval)
+                            }
+                        },
+                        enabled = name.isNotBlank() && url.isNotBlank() && parsedRefreshInterval != null,
                     ) {
                         Text(confirmLabel)
                     }

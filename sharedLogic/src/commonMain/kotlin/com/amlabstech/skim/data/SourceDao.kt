@@ -16,8 +16,8 @@ interface SourceDao {
     @Insert
     suspend fun insert(source: SourceEntity): Long
 
-    @Query("UPDATE sources SET name = :name, url = :url WHERE id = :id")
-    suspend fun update(id: Long, name: String, url: String)
+    @Query("UPDATE sources SET name = :name, url = :url, refreshIntervalMinutes = :refreshIntervalMinutes WHERE id = :id")
+    suspend fun update(id: Long, name: String, url: String, refreshIntervalMinutes: Int)
 
     @Query("UPDATE sources SET iconUrl = :iconUrl WHERE id = :id")
     suspend fun updateIcon(id: Long, iconUrl: String?)

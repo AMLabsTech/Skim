@@ -20,7 +20,6 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     private object Keys {
         val NOTIFY_NEW_ARTICLES = booleanPreferencesKey("notify_new_articles")
-        val REFRESH_INTERVAL_MINUTES = intPreferencesKey("refresh_interval_minutes")
         val OPEN_LINKS_IN = stringPreferencesKey("open_links_in")
         val TEXT_SIZE_PX = intPreferencesKey("text_size_px")
         val THEME = stringPreferencesKey("theme")
@@ -30,7 +29,6 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     val settings: Flow<AppSettings> = dataStore.data.map { prefs ->
         AppSettings(
             notifyNewArticles = prefs[Keys.NOTIFY_NEW_ARTICLES] ?: true,
-            refreshIntervalMinutes = prefs[Keys.REFRESH_INTERVAL_MINUTES] ?: 30,
             openLinksIn = prefs[Keys.OPEN_LINKS_IN]
                 ?.let { name -> OpenLinksIn.entries.firstOrNull { it.name == name } }
                 ?: OpenLinksIn.InAppBrowser,
@@ -46,10 +44,6 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setNotifyNewArticles(enabled: Boolean) {
         dataStore.edit { it[Keys.NOTIFY_NEW_ARTICLES] = enabled }
-    }
-
-    suspend fun setRefreshIntervalMinutes(minutes: Int) {
-        dataStore.edit { it[Keys.REFRESH_INTERVAL_MINUTES] = minutes }
     }
 
     suspend fun setOpenLinksIn(option: OpenLinksIn) {
