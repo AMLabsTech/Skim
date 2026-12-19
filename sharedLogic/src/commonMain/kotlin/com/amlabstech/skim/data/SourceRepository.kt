@@ -14,6 +14,12 @@ class SourceRepository(
 
     suspend fun markRead(itemId: Long) = feedItemDao.markRead(itemId)
 
+    suspend fun setRead(itemIds: Set<Long>, read: Boolean) {
+        if (itemIds.isNotEmpty()) {
+            feedItemDao.setReadByIds(itemIds.toList(), read)
+        }
+    }
+
     suspend fun setSaved(itemId: Long, saved: Boolean) = feedItemDao.setSaved(itemId, saved)
 
     suspend fun addSource(name: String, url: String) {

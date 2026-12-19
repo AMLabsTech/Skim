@@ -161,6 +161,11 @@ fun App(
                                 coroutineScope.launch { sourceRepository.setSaved(item.id, !item.isSaved) }
                             }
                         },
+                        onMarkRead = { ids, read ->
+                            if (sourceRepository != null) {
+                                coroutineScope.launch { sourceRepository.setRead(ids, read) }
+                            }
+                        },
                     )
                     NavDestination.Sources -> SourcesScreen(
                         sources = sources,

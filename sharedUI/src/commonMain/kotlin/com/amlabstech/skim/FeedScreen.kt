@@ -1,8 +1,12 @@
 package com.amlabstech.skim
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,12 +19,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
@@ -32,39 +40,37 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.offset
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
-import kotlin.math.roundToInt
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import coil3.compose.AsyncImage
 import com.amlabstech.skim.data.FeedItem
 import com.amlabstech.skim.data.SourceEntity
 import com.amlabstech.skim.data.formatTimestamp
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,15 +83,25 @@ fun FeedScreen(
     onRefresh: () -> Unit,
     onItemClick: (FeedItem) -> Unit,
     onItemSwipe: (FeedItem) -> Unit,
+    onMarkRead: (ids: Set<Long>, read: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     title: String = "Feed",
     emptyText: String = "No feed items yet",
 ) {
     var showFilterDialog by remember { mutableStateOf(false) }
+    var showSelectionMenu by remember { mutableStateOf(false) }
+    var selectedIds by remember(title) { mutableStateOf<Set<Long>>(emptySet()) }
 
     val filteredItems = remember(items, selectedSourceId) {
         if (selectedSourceId == null) items else items.filter { it.sourceId == selectedSourceId }
     }
+    val selectedItems = remember(filteredItems, selectedIds) {
+        filteredItems.filter { it.id in selectedIds }
+    }
+    val isSelectionMode = selectedIds.isNotEmpty()
+    val allSelected = filteredItems.isNotEmpty() && selectedItems.size == filteredItems.size
+    val hasUnreadSelected = selectedItems.any { !it.isRead }
+    val hasReadSelected = selectedItems.any { it.isRead }
 
     Column(modifier = modifier.fillMaxSize()) {
         Row(
@@ -96,18 +112,83 @@ fun FeedScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            IconButton(onClick = { showFilterDialog = true }) {
-                FilterIcon(
-                    tint = if (selectedSourceId != null) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        LocalContentColor.current
-                    },
+            if (isSelectionMode) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    IconButton(
+                        onClick = {
+                            showSelectionMenu = false
+                            selectedIds = emptySet()
+                        },
+                    ) {
+                        FeedCloseIcon()
+                    }
+                    Text(
+                        text = "${selectedIds.size} selected",
+                        style = MaterialTheme.typography.headlineSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = allSelected,
+                        onCheckedChange = { checked ->
+                            selectedIds = if (checked) {
+                                filteredItems.map { it.id }.toSet()
+                            } else {
+                                emptySet()
+                            }
+                        },
+                        modifier = Modifier.semantics {
+                            contentDescription = if (allSelected) "Deselect all" else "Select all"
+                        },
+                    )
+                    Box {
+                        IconButton(onClick = { showSelectionMenu = true }) {
+                            MoreVertIcon()
+                        }
+                        DropdownMenu(
+                            expanded = showSelectionMenu,
+                            onDismissRequest = { showSelectionMenu = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Mark as read") },
+                                enabled = hasUnreadSelected,
+                                onClick = {
+                                    showSelectionMenu = false
+                                    onMarkRead(selectedIds, true)
+                                    selectedIds = emptySet()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Mark as unread") },
+                                enabled = hasReadSelected,
+                                onClick = {
+                                    showSelectionMenu = false
+                                    onMarkRead(selectedIds, false)
+                                    selectedIds = emptySet()
+                                },
+                            )
+                        }
+                    }
+                }
+            } else {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall,
                 )
+                IconButton(onClick = { showFilterDialog = true }) {
+                    FilterIcon(
+                        tint = if (selectedSourceId != null) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            LocalContentColor.current
+                        },
+                    )
+                }
             }
         }
 
@@ -144,9 +225,29 @@ fun FeedScreen(
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     items(filteredItems, key = { it.id }) { item ->
+                        val isSelected = item.id in selectedIds
                         FeedListItem(
                             item = item,
-                            onClick = { onItemClick(item) },
+                            isSelectionMode = isSelectionMode,
+                            isSelected = isSelected,
+                            onClick = {
+                                if (isSelectionMode) {
+                                    selectedIds = if (isSelected) {
+                                        selectedIds - item.id
+                                    } else {
+                                        selectedIds + item.id
+                                    }
+                                } else {
+                                    onItemClick(item)
+                                }
+                            },
+                            onLongClick = {
+                                selectedIds = if (isSelected) {
+                                    selectedIds - item.id
+                                } else {
+                                    selectedIds + item.id
+                                }
+                            },
                             onSwipe = { onItemSwipe(item) },
                         )
                     }
@@ -168,14 +269,25 @@ fun FeedScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FeedListItem(
     item: FeedItem,
+    isSelectionMode: Boolean,
+    isSelected: Boolean,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     onSwipe: () -> Unit,
 ) {
     val latestOnSwipe by rememberUpdatedState(onSwipe)
     val unreadDotColor = MaterialTheme.colorScheme.primary
+    val rowBackground = if (isSelected) {
+        MaterialTheme.colorScheme.primaryContainer
+            .copy(alpha = 0.45f)
+            .compositeOver(MaterialTheme.colorScheme.background)
+    } else {
+        MaterialTheme.colorScheme.background
+    }
     val scope = rememberCoroutineScope()
     val offsetX = remember { Animatable(0f) }
     val thresholdPx = with(LocalDensity.current) { 96.dp.toPx() }
@@ -203,27 +315,29 @@ private fun FeedListItem(
 
         Row(
             modifier = Modifier
-                .pointerInput(Unit) {
-                    detectHorizontalDragGestures(
-                        onDragEnd = {
-                            scope.launch {
-                                val released = offsetX.value
-                                offsetX.animateTo(0f)
-                                if (released <= -thresholdPx) latestOnSwipe()
-                            }
-                        },
-                        onDragCancel = { scope.launch { offsetX.animateTo(0f) } },
-                        onHorizontalDrag = { change, dragAmount ->
-                            change.consume()
-                            scope.launch {
-                                offsetX.snapTo((offsetX.value + dragAmount).coerceIn(-thresholdPx * 1.5f, 0f))
-                            }
-                        },
-                    )
+                .pointerInput(isSelectionMode) {
+                    if (!isSelectionMode) {
+                        detectHorizontalDragGestures(
+                            onDragEnd = {
+                                scope.launch {
+                                    val released = offsetX.value
+                                    offsetX.animateTo(0f)
+                                    if (released <= -thresholdPx) latestOnSwipe()
+                                }
+                            },
+                            onDragCancel = { scope.launch { offsetX.animateTo(0f) } },
+                            onHorizontalDrag = { change, dragAmount ->
+                                change.consume()
+                                scope.launch {
+                                    offsetX.snapTo((offsetX.value + dragAmount).coerceIn(-thresholdPx * 1.5f, 0f))
+                                }
+                            },
+                        )
+                    }
                 }
                 .offset { IntOffset(offsetX.value.roundToInt(), 0) }
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.background)
+                .background(rowBackground)
                 .drawBehind {
                     if (!item.isRead) {
                         drawCircle(
@@ -233,10 +347,14 @@ private fun FeedListItem(
                         )
                     }
                 }
-                .clickable(onClick = onClick)
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                )
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .height(96.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
@@ -284,6 +402,13 @@ private fun FeedListItem(
                         BookmarkIcon()
                     }
                 }
+            }
+
+            if (isSelectionMode) {
+                Checkbox(
+                    checked = isSelected,
+                    onCheckedChange = { onClick() },
+                )
             }
         }
     }
@@ -353,6 +478,35 @@ private fun FilterOptionRow(
         RadioButton(selected = selected, onClick = onClick)
         Spacer(modifier = Modifier.width(8.dp))
         Text(text = label, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+private fun FeedCloseIcon(tint: Color = LocalContentColor.current) {
+    Canvas(
+        modifier = Modifier
+            .size(22.dp)
+            .semantics { contentDescription = "Clear selection" },
+    ) {
+        val stroke = 2.dp.toPx()
+        val inset = size.width * 0.22f
+        drawLine(tint, Offset(inset, inset), Offset(size.width - inset, size.height - inset), stroke, StrokeCap.Round)
+        drawLine(tint, Offset(size.width - inset, inset), Offset(inset, size.height - inset), stroke, StrokeCap.Round)
+    }
+}
+
+@Composable
+private fun MoreVertIcon(tint: Color = LocalContentColor.current) {
+    Canvas(
+        modifier = Modifier
+            .size(22.dp)
+            .semantics { contentDescription = "More actions" },
+    ) {
+        val cx = size.width / 2f
+        val r = 2.dp.toPx()
+        drawCircle(color = tint, radius = r, center = Offset(cx, size.height * 0.24f))
+        drawCircle(color = tint, radius = r, center = Offset(cx, size.height * 0.5f))
+        drawCircle(color = tint, radius = r, center = Offset(cx, size.height * 0.76f))
     }
 }
 

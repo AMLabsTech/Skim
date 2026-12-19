@@ -26,6 +26,9 @@ interface FeedItemDao {
     @Query("UPDATE feed_items SET isRead = 1 WHERE id = :id")
     suspend fun markRead(id: Long)
 
+    @Query("UPDATE feed_items SET isRead = :read WHERE id IN (:ids)")
+    suspend fun setReadByIds(ids: List<Long>, read: Boolean)
+
     @Query("UPDATE feed_items SET isSaved = :saved WHERE id = :id")
     suspend fun setSaved(id: Long, saved: Boolean)
 
