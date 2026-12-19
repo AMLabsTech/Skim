@@ -11,7 +11,7 @@ import androidx.sqlite.execSQL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
-@Database(entities = [SourceEntity::class, FeedItemEntity::class], version = 6)
+@Database(entities = [SourceEntity::class, FeedItemEntity::class], version = 7)
 @ConstructedBy(SkimDatabaseConstructor::class)
 abstract class SkimDatabase : RoomDatabase() {
     abstract fun sourceDao(): SourceDao
@@ -76,9 +76,22 @@ private val MIGRATION_5_6 = object : Migration(5, 6) {
     }
 }
 
+private val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE sources ADD COLUMN lastRefreshedAt INTEGER")
+    }
+}
+
 fun buildSkimDatabase(builder: RoomDatabase.Builder<SkimDatabase>): SkimDatabase =
     builder
-        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+        .addMigrations(
+            MIGRATION_1_2,
+            MIGRATION_2_3,
+            MIGRATION_3_4,
+            MIGRATION_4_5,
+            MIGRATION_5_6,
+            MIGRATION_6_7,
+        )
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()

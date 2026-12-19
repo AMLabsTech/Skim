@@ -22,6 +22,9 @@ interface SourceDao {
     @Query("UPDATE sources SET iconUrl = :iconUrl WHERE id = :id")
     suspend fun updateIcon(id: Long, iconUrl: String?)
 
+    @Query("UPDATE sources SET lastRefreshedAt = :timestamp WHERE id = :id")
+    suspend fun updateLastRefreshedAt(id: Long, timestamp: Long)
+
     @Query("DELETE FROM sources WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<Long>)
 }

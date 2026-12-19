@@ -44,3 +44,5 @@ actual fun parsePubDate(raw: String?): Long? {
     }
     return null
 }
+
+actual fun currentTimeMillis(): Long = (NSDate().timeIntervalSince1970 * 1000).toLong()

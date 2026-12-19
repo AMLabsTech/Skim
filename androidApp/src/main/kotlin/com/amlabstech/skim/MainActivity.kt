@@ -14,6 +14,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
+        FeedRefreshWorker.schedule(applicationContext)
+
         val sourceRepository = getSourceRepository(applicationContext)
         val settingsRepository = getSettingsRepository(applicationContext)
         setContent {

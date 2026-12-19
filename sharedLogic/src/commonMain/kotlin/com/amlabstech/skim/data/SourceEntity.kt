@@ -13,4 +13,5 @@ data class SourceEntity(
     val iconUrl: String? = null,
     @ColumnInfo(defaultValue = "30")
     val refreshIntervalMinutes: Int = 30,
+    val lastRefreshedAt: Long? = null,
 )

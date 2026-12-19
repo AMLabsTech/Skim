@@ -7,6 +7,7 @@ android-targetSdk = "37"
 androidx-activity = "1.13.0"
 androidx-lifecycle = "2.11.1"
 androidx-testRunner = "1.7.0"
+androidx-work = "2.10.1"
 coil = "3.7.0"
 composeMultiplatform = "1.13.0"
 datastore = "1.3.0"
@@ -26,6 +27,7 @@ androidx-lifecycle-runtimeCompose = { module = "androidx.lifecycle:lifecycle-run
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
+androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "androidx-work" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
 rssparser = { module = "com.prof18.rssparser:rssparser", version.ref = "rssparser" }

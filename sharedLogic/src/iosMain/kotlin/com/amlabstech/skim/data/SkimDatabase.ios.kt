@@ -7,6 +7,14 @@ import platform.Foundation.NSDocumentDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSUserDomainMask
 
+private var instance: SkimDatabase? = null
+
+fun getSkimDatabase(): SkimDatabase =
+    instance ?: buildSkimDatabase(getDatabaseBuilder()).also { instance = it }
+
+fun getSourceRepository(): SourceRepository =
+    getSkimDatabase().let { SourceRepository(it.sourceDao(), it.feedItemDao()) }
+
 @OptIn(ExperimentalForeignApi::class)
 fun getDatabaseBuilder(): RoomDatabase.Builder<SkimDatabase> {
     val documentDirectory = NSFileManager.defaultManager.URLForDirectory(

@@ -40,3 +40,5 @@ actual fun parsePubDate(raw: String?): Long? {
     }
     return null
 }
+
+actual fun currentTimeMillis(): Long = System.currentTimeMillis()

@@ -68,9 +68,33 @@ class SourceRepository(
         }
     }
 
-    private suspend fun syncSource(sourceId: Long, url: String) {
-        val xml = runCatching { fetchUrlText(url) }.getOrNull()?.takeIf { it.isNotBlank() } ?: return
-        val channel = runCatching { rssParser.parse(xml) }.getOrNull() ?: return
+    suspend fun refreshDueSources(nowMillis: Long = currentTimeMillis()): Int {
+        var refreshedCount = 0
+        for (source in sourceDao.getAll()) {
+            val lastRefreshedAt = source.lastRefreshedAt
+            val intervalMs = source.refreshIntervalMinutes.coerceAtLeast(1) * 60_000L
+            if (lastRefreshedAt == null || (nowMillis - lastRefreshedAt) >= intervalMs) {
+                if (syncSource(source.id, source.url)) {
+                    refreshedCount++
+                }
+            }
+        }
+        return refreshedCount
+    }
+
+    suspend fun nextRefreshTimeMillis(nowMillis: Long = currentTimeMillis()): Long? {
+        val sources = sourceDao.getAll()
+        if (sources.isEmpty()) return null
+        return sources.minOf { source ->
+            val lastRefreshedAt = source.lastRefreshedAt ?: return@minOf nowMillis
+            val intervalMs = source.refreshIntervalMinutes.coerceAtLeast(1) * 60_000L
+            (lastRefreshedAt + intervalMs).coerceAtLeast(nowMillis)
+        }
+    }
+
+    private suspend fun syncSource(sourceId: Long, url: String): Boolean {
+        val xml = runCatching { fetchUrlText(url) }.getOrNull()?.takeIf { it.isNotBlank() } ?: return false
+        val channel = runCatching { rssParser.parse(xml) }.getOrNull() ?: return false
         sourceDao.updateIcon(sourceId, channel.image?.url?.trim()?.takeIf { it.isNotEmpty() })
         val entities = channel.items.mapNotNull { item ->
             val title = item.title?.trim().orEmpty()
@@ -89,5 +113,7 @@ class SourceRepository(
         }
         // Oldest first, so newer items get higher ids and sort first.
         feedItemDao.insertAll(entities.asReversed())
+        sourceDao.updateLastRefreshedAt(sourceId, currentTimeMillis())
+        return true
     }
 }
