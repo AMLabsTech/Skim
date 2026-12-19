@@ -32,6 +32,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -173,6 +175,7 @@ private fun FeedListItem(
     onSwipe: () -> Unit,
 ) {
     val latestOnSwipe by rememberUpdatedState(onSwipe)
+    val unreadDotColor = MaterialTheme.colorScheme.primary
     val scope = rememberCoroutineScope()
     val offsetX = remember { Animatable(0f) }
     val thresholdPx = with(LocalDensity.current) { 96.dp.toPx() }
@@ -221,6 +224,15 @@ private fun FeedListItem(
                 .offset { IntOffset(offsetX.value.roundToInt(), 0) }
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.background)
+                .drawBehind {
+                    if (!item.isRead) {
+                        drawCircle(
+                            color = unreadDotColor,
+                            radius = 4.dp.toPx(),
+                            center = Offset(8.dp.toPx(), size.height / 2),
+                        )
+                    }
+                }
                 .clickable(onClick = onClick)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .height(96.dp),
@@ -253,6 +265,7 @@ private fun FeedListItem(
                 Text(
                     text = item.title,
                     style = MaterialTheme.typography.titleMedium,
+                    fontWeight = if (item.isRead) FontWeight.Medium else FontWeight.Bold,
                     color = if (item.isRead) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
