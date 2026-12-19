@@ -1,6 +1,7 @@
 import BackgroundTasks
 import SharedLogic
 import SwiftUI
+import UserNotifications
 
 private let feedRefreshTaskIdentifier = "com.amlabstech.skim.feedRefresh"
 
@@ -9,6 +10,8 @@ struct iOSApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+
         BGTaskScheduler.shared.register(
             forTaskWithIdentifier: feedRefreshTaskIdentifier,
             using: nil
@@ -63,7 +66,10 @@ private func handleFeedRefresh(task: BGAppRefreshTask) {
         let repository = SkimDatabase_iosKt.getSourceRepository()
         let nowMillis = Int64(Date().timeIntervalSince1970 * 1000)
         do {
-            _ = try await repository.refreshDueSources(nowMillis: nowMillis)
+            _ = try await repository.refreshDueSources(
+                nowMillis: nowMillis,
+                notifyNewArticles: true
+            )
             task.setTaskCompleted(success: true)
         } catch {
             task.setTaskCompleted(success: false)

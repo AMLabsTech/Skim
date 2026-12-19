@@ -8,8 +8,10 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.amlabstech.skim.data.getSettingsRepository
 import com.amlabstech.skim.data.getSourceRepository
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.first
 
 class FeedRefreshWorker(
     appContext: Context,
@@ -18,7 +20,13 @@ class FeedRefreshWorker(
 
     override suspend fun doWork(): Result {
         return try {
-            getSourceRepository(applicationContext).refreshDueSources()
+            val notifyNewArticles = getSettingsRepository(applicationContext)
+                .settings
+                .first()
+                .notifyNewArticles
+            getSourceRepository(applicationContext).refreshDueSources(
+                notifyNewArticles = notifyNewArticles,
+            )
             Result.success()
         } catch (_: Exception) {
             Result.retry()

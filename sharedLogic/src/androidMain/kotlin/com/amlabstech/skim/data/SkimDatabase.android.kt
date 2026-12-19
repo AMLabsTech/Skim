@@ -12,8 +12,10 @@ fun getSkimDatabase(context: Context): SkimDatabase =
         instance ?: buildSkimDatabase(getDatabaseBuilder(context)).also { instance = it }
     }
 
-fun getSourceRepository(context: Context): SourceRepository =
-    getSkimDatabase(context).let { SourceRepository(it.sourceDao(), it.feedItemDao()) }
+fun getSourceRepository(context: Context): SourceRepository {
+    initArticleNotifier(context)
+    return getSkimDatabase(context).let { SourceRepository(it.sourceDao(), it.feedItemDao()) }
+}
 
 fun getDatabaseBuilder(context: Context): RoomDatabase.Builder<SkimDatabase> {
     val appContext = context.applicationContext

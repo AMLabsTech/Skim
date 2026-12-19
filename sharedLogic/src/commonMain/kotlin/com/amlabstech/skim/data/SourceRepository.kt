@@ -30,7 +30,13 @@ class SourceRepository(
                 refreshIntervalMinutes = refreshIntervalMinutes.coerceAtLeast(1),
             ),
         )
-        syncSource(id, url)
+        syncSource(
+            sourceId = id,
+            sourceName = name,
+            url = url,
+            isInitialFetch = true,
+            notifyNewArticles = false,
+        )
     }
 
     suspend fun updateSource(
@@ -48,7 +54,13 @@ class SourceRepository(
         if (url != source.url) {
             feedItemDao.deleteBySource(source.id)
             sourceDao.updateIcon(source.id, null)
-            syncSource(source.id, url)
+            syncSource(
+                sourceId = source.id,
+                sourceName = name,
+                url = url,
+                isInitialFetch = true,
+                notifyNewArticles = false,
+            )
         }
     }
 
@@ -58,23 +70,45 @@ class SourceRepository(
         }
     }
 
-    suspend fun refreshSource(source: SourceEntity) {
-        syncSource(source.id, source.url)
+    suspend fun refreshSource(source: SourceEntity, notifyNewArticles: Boolean = true) {
+        syncSource(
+            sourceId = source.id,
+            sourceName = source.name,
+            url = source.url,
+            isInitialFetch = source.lastRefreshedAt == null,
+            notifyNewArticles = notifyNewArticles,
+        )
     }
 
-    suspend fun refreshAllSources() {
+    suspend fun refreshAllSources(notifyNewArticles: Boolean = true) {
         for (source in sourceDao.getAll()) {
-            syncSource(source.id, source.url)
+            syncSource(
+                sourceId = source.id,
+                sourceName = source.name,
+                url = source.url,
+                isInitialFetch = source.lastRefreshedAt == null,
+                notifyNewArticles = notifyNewArticles,
+            )
         }
     }
 
-    suspend fun refreshDueSources(nowMillis: Long = currentTimeMillis()): Int {
+    suspend fun refreshDueSources(
+        nowMillis: Long = currentTimeMillis(),
+        notifyNewArticles: Boolean = true,
+    ): Int {
         var refreshedCount = 0
         for (source in sourceDao.getAll()) {
             val lastRefreshedAt = source.lastRefreshedAt
             val intervalMs = source.refreshIntervalMinutes.coerceAtLeast(1) * 60_000L
             if (lastRefreshedAt == null || (nowMillis - lastRefreshedAt) >= intervalMs) {
-                if (syncSource(source.id, source.url)) {
+                val fetched = syncSource(
+                    sourceId = source.id,
+                    sourceName = source.name,
+                    url = source.url,
+                    isInitialFetch = lastRefreshedAt == null,
+                    notifyNewArticles = notifyNewArticles,
+                )
+                if (fetched) {
                     refreshedCount++
                 }
             }
@@ -92,7 +126,13 @@ class SourceRepository(
         }
     }
 
-    private suspend fun syncSource(sourceId: Long, url: String): Boolean {
+    private suspend fun syncSource(
+        sourceId: Long,
+        sourceName: String,
+        url: String,
+        isInitialFetch: Boolean,
+        notifyNewArticles: Boolean,
+    ): Boolean {
         val xml = runCatching { fetchUrlText(url) }.getOrNull()?.takeIf { it.isNotBlank() } ?: return false
         val channel = runCatching { rssParser.parse(xml) }.getOrNull() ?: return false
         sourceDao.updateIcon(sourceId, channel.image?.url?.trim()?.takeIf { it.isNotEmpty() })
@@ -108,12 +148,22 @@ class SourceRepository(
                     imageUrl = item.image ?: channel.image?.url,
                     pubDate = parsePubDate(item.pubDate),
                     link = item.link,
+                    isRead = isInitialFetch,
                 )
             }
         }
         // Oldest first, so newer items get higher ids and sort first.
-        feedItemDao.insertAll(entities.asReversed())
+        val orderedEntities = entities.asReversed()
+        val insertedRowIds = feedItemDao.insertAll(orderedEntities)
         sourceDao.updateLastRefreshedAt(sourceId, currentTimeMillis())
+
+        if (!isInitialFetch && notifyNewArticles) {
+            orderedEntities.forEachIndexed { index, item ->
+                if (!item.isRead && insertedRowIds.getOrNull(index) != -1L) {
+                    notifyNewArticle(sourceName = sourceName, title = item.title)
+                }
+            }
+        }
         return true
     }
 }

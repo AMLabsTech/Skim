@@ -20,8 +20,9 @@ interface FeedItemDao {
     )
     fun observeAll(): Flow<List<FeedItem>>
 
+    /** Inserts items ignoring duplicates (by sourceId + guid). Returns row IDs, or -1L for ignored rows. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertAll(items: List<FeedItemEntity>)
+    suspend fun insertAll(items: List<FeedItemEntity>): List<Long>
 
     @Query("UPDATE feed_items SET isRead = 1 WHERE id = :id")
     suspend fun markRead(id: Long)

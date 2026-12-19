@@ -65,6 +65,7 @@ fun App(
     } else {
         previewSettings
     }
+    val latestNotifyNewArticles by rememberUpdatedState(settings.notifyNewArticles)
 
     val feedItemsFlow = remember(sourceRepository) { sourceRepository?.observeFeedItems() }
     val feedItems = feedItemsFlow?.collectAsState(initial = emptyList())?.value ?: emptyList<FeedItem>()
@@ -84,7 +85,10 @@ fun App(
                 launch {
                     val intervalMs = source.refreshIntervalMinutes.coerceAtLeast(1) * 60_000L
                     while (isActive) {
-                        sourceRepository.refreshSource(source)
+                        sourceRepository.refreshSource(
+                            source = source,
+                            notifyNewArticles = latestNotifyNewArticles,
+                        )
                         delay(intervalMs)
                     }
                 }
@@ -145,7 +149,9 @@ fun App(
                                 coroutineScope.launch {
                                     isRefreshing = true
                                     try {
-                                        sourceRepository.refreshAllSources()
+                                        sourceRepository.refreshAllSources(
+                                            notifyNewArticles = latestNotifyNewArticles,
+                                        )
                                     } finally {
                                         isRefreshing = false
                                     }
