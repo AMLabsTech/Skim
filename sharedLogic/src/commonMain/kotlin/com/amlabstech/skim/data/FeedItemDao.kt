@@ -11,7 +11,8 @@ interface FeedItemDao {
     @Query(
         """
         SELECT fi.id AS id, fi.title AS title, fi.imageUrl AS imageUrl, fi.sourceId AS sourceId,
-               s.name AS sourceName, fi.link AS link, fi.pubDate AS pubDate
+               s.name AS sourceName, fi.link AS link, fi.pubDate AS pubDate,
+               fi.isRead AS isRead, fi.isSaved AS isSaved
         FROM feed_items fi
         JOIN sources s ON s.id = fi.sourceId
         ORDER BY fi.pubDate DESC, fi.id DESC
@@ -21,6 +22,12 @@ interface FeedItemDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(items: List<FeedItemEntity>)
+
+    @Query("UPDATE feed_items SET isRead = 1 WHERE id = :id")
+    suspend fun markRead(id: Long)
+
+    @Query("UPDATE feed_items SET isSaved = :saved WHERE id = :id")
+    suspend fun setSaved(id: Long, saved: Boolean)
 
     @Query("DELETE FROM feed_items WHERE sourceId = :sourceId")
     suspend fun deleteBySource(sourceId: Long)

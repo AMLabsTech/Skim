@@ -12,6 +12,10 @@ class SourceRepository(
 
     fun observeFeedItems(): Flow<List<FeedItem>> = feedItemDao.observeAll()
 
+    suspend fun markRead(itemId: Long) = feedItemDao.markRead(itemId)
+
+    suspend fun setSaved(itemId: Long, saved: Boolean) = feedItemDao.setSaved(itemId, saved)
+
     suspend fun addSource(name: String, url: String) {
         val id = sourceDao.insert(SourceEntity(name = name, url = url))
         syncSource(id, url)

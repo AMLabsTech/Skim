@@ -67,6 +67,8 @@ fun App(
 
     val feedItemsFlow = remember(sourceRepository) { sourceRepository?.observeFeedItems() }
     val feedItems = feedItemsFlow?.collectAsState(initial = emptyList())?.value ?: emptyList<FeedItem>()
+    val savedItems = remember(feedItems) { feedItems.filter { it.isSaved } }
+    var savedSourceFilter by remember { mutableStateOf<Long?>(null) }
     val sourceIcons = remember(sources) {
         sources.mapNotNull { source -> source.iconUrl?.let { source.id to it } }.toMap()
     }
@@ -119,12 +121,20 @@ fun App(
                 contentAlignment = Alignment.Center,
             ) {
                 when (currentDestination) {
-                    NavDestination.Feed -> FeedScreen(
-                        items = feedItems,
+                    NavDestination.Feed, NavDestination.Saved -> FeedScreen(
+                        title = currentDestination.label,
+                        emptyText = if (currentDestination == NavDestination.Saved) "No saved items yet" else "No feed items yet",
+                        items = if (currentDestination == NavDestination.Saved) savedItems else feedItems,
                         sources = sources,
-                        selectedSourceId = selectedSourceFilter,
+                        selectedSourceId = if (currentDestination == NavDestination.Saved) savedSourceFilter else selectedSourceFilter,
                         isRefreshing = isRefreshing,
-                        onSelectSourceFilter = { selectedSourceFilter = it },
+                        onSelectSourceFilter = {
+                            if (currentDestination == NavDestination.Saved) {
+                                savedSourceFilter = it
+                            } else {
+                                selectedSourceFilter = it
+                            }
+                        },
                         onRefresh = {
                             if (sourceRepository != null && !isRefreshing) {
                                 coroutineScope.launch {
@@ -141,6 +151,14 @@ fun App(
                             val link = item.link?.trim()
                             if (!link.isNullOrEmpty()) {
                                 openLink(link, item.sourceName, settings.openLinksIn, settings.zoomType)
+                                if (sourceRepository != null && !item.isRead) {
+                                    coroutineScope.launch { sourceRepository.markRead(item.id) }
+                                }
+                            }
+                        },
+                        onItemSwipe = { item ->
+                            if (sourceRepository != null) {
+                                coroutineScope.launch { sourceRepository.setSaved(item.id, !item.isSaved) }
                             }
                         },
                     )
@@ -228,19 +246,10 @@ fun App(
                             }
                         },
                     )
-                    else -> PageContent(currentDestination)
                 }
             }
         }
     }
-}
-
-@Composable
-private fun PageContent(destination: NavDestination) {
-    Text(
-        text = destination.label,
-        style = MaterialTheme.typography.headlineMedium,
-    )
 }
 
 @Composable

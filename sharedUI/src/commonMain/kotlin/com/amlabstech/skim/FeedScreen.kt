@@ -32,9 +32,22 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,7 +74,10 @@ fun FeedScreen(
     onSelectSourceFilter: (Long?) -> Unit,
     onRefresh: () -> Unit,
     onItemClick: (FeedItem) -> Unit,
+    onItemSwipe: (FeedItem) -> Unit,
     modifier: Modifier = Modifier,
+    title: String = "Feed",
+    emptyText: String = "No feed items yet",
 ) {
     var showFilterDialog by remember { mutableStateOf(false) }
 
@@ -79,7 +95,7 @@ fun FeedScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "Feed",
+                text = title,
                 style = MaterialTheme.typography.headlineSmall,
             )
             IconButton(onClick = { showFilterDialog = true }) {
@@ -114,7 +130,7 @@ fun FeedScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = "No feed items yet",
+                                text = emptyText,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -129,6 +145,7 @@ fun FeedScreen(
                         FeedListItem(
                             item = item,
                             onClick = { onItemClick(item) },
+                            onSwipe = { onItemSwipe(item) },
                         )
                     }
                 }
@@ -153,7 +170,12 @@ fun FeedScreen(
 private fun FeedListItem(
     item: FeedItem,
     onClick: () -> Unit,
+    onSwipe: () -> Unit,
 ) {
+    val latestOnSwipe by rememberUpdatedState(onSwipe)
+    val scope = rememberCoroutineScope()
+    val offsetX = remember { Animatable(0f) }
+    val thresholdPx = with(LocalDensity.current) { 96.dp.toPx() }
     val bottomText = remember(item.pubDate, item.sourceName) {
         listOfNotNull(
             formatTimestamp(item.pubDate),
@@ -161,51 +183,95 @@ private fun FeedListItem(
         ).joinToString(" • ")
     }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .height(96.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    Box(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
-                .size(96.dp)
-                .aspectRatio(1f)
-                .clip(RoundedCornerShape(8.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center,
+                .matchParentSize()
+                .background(MaterialTheme.colorScheme.primaryContainer)
+                .padding(horizontal = 24.dp),
+            contentAlignment = Alignment.CenterEnd,
         ) {
-            if (!item.imageUrl.isNullOrBlank()) {
-                AsyncImage(
-                    model = item.imageUrl,
-                    contentDescription = item.title,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
+            Text(
+                text = if (item.isSaved) "Unsave" else "Save",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
         }
 
-        Column(
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
-            verticalArrangement = Arrangement.SpaceBetween,
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = {
+                            scope.launch {
+                                val released = offsetX.value
+                                offsetX.animateTo(0f)
+                                if (released <= -thresholdPx) latestOnSwipe()
+                            }
+                        },
+                        onDragCancel = { scope.launch { offsetX.animateTo(0f) } },
+                        onHorizontalDrag = { change, dragAmount ->
+                            change.consume()
+                            scope.launch {
+                                offsetX.snapTo((offsetX.value + dragAmount).coerceIn(-thresholdPx * 1.5f, 0f))
+                            }
+                        },
+                    )
+                }
+                .offset { IntOffset(offsetX.value.roundToInt(), 0) }
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.background)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .height(96.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = item.title,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = bottomText,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Box(
+                modifier = Modifier
+                    .size(96.dp)
+                    .aspectRatio(1f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (!item.imageUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = item.imageUrl,
+                        contentDescription = item.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (item.isRead) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = bottomText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (item.isSaved) {
+                        Spacer(Modifier.width(8.dp))
+                        BookmarkIcon()
+                    }
+                }
+            }
         }
     }
 }
@@ -286,5 +352,26 @@ private fun FilterIcon(tint: Color = LocalContentColor.current) {
         drawLine(tint, Offset(w * 0.15f, h * 0.25f), Offset(w * 0.85f, h * 0.25f), stroke, StrokeCap.Round)
         drawLine(tint, Offset(w * 0.28f, h * 0.5f), Offset(w * 0.72f, h * 0.5f), stroke, StrokeCap.Round)
         drawLine(tint, Offset(w * 0.4f, h * 0.75f), Offset(w * 0.6f, h * 0.75f), stroke, StrokeCap.Round)
+    }
+}
+
+@Composable
+private fun BookmarkIcon(tint: Color = MaterialTheme.colorScheme.primary) {
+    Canvas(
+        modifier = Modifier
+            .size(16.dp)
+            .semantics { contentDescription = "Saved" },
+    ) {
+        val w = size.width
+        val h = size.height
+        val path = Path().apply {
+            moveTo(w * 0.2f, h * 0.05f)
+            lineTo(w * 0.8f, h * 0.05f)
+            lineTo(w * 0.8f, h * 0.95f)
+            lineTo(w * 0.5f, h * 0.7f)
+            lineTo(w * 0.2f, h * 0.95f)
+            close()
+        }
+        drawPath(path, tint)
     }
 }

@@ -11,7 +11,7 @@ import androidx.sqlite.execSQL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
-@Database(entities = [SourceEntity::class, FeedItemEntity::class], version = 4)
+@Database(entities = [SourceEntity::class, FeedItemEntity::class], version = 5)
 @ConstructedBy(SkimDatabaseConstructor::class)
 abstract class SkimDatabase : RoomDatabase() {
     abstract fun sourceDao(): SourceDao
@@ -46,6 +46,13 @@ private val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
+private val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE feed_items ADD COLUMN isRead INTEGER NOT NULL DEFAULT 0")
+        connection.execSQL("ALTER TABLE feed_items ADD COLUMN isSaved INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
 private val MIGRATION_3_4 = object : Migration(3, 4) {
     override fun migrate(connection: SQLiteConnection) {
         // pubDate changes from raw text to epoch millis. Items are re-fetched on the next refresh.
@@ -65,7 +72,7 @@ private val MIGRATION_3_4 = object : Migration(3, 4) {
 
 fun buildSkimDatabase(builder: RoomDatabase.Builder<SkimDatabase>): SkimDatabase =
     builder
-        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()

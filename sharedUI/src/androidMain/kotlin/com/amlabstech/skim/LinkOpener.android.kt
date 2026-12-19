@@ -70,7 +70,7 @@ actual fun rememberLinkOpener(): (url: String, sourceName: String, mode: OpenLin
         { url, sourceName, mode, zoomType ->
             when (mode) {
                 OpenLinksIn.Browser -> {
-                    runCatching {
+                    val _ = runCatching {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                     }
                 }
@@ -220,7 +220,7 @@ private fun InAppBrowserDialog(
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_TEXT, url)
                             }
-                            runCatching {
+                            val _ = runCatching {
                                 context.startActivity(Intent.createChooser(shareIntent, null))
                             }
                         },

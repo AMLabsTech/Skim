@@ -1,5 +1,6 @@
 package com.amlabstech.skim.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -26,4 +27,8 @@ data class FeedItemEntity(
     val imageUrl: String?,
     val pubDate: Long?,
     val link: String?,
+    @ColumnInfo(defaultValue = "0")
+    val isRead: Boolean = false,
+    @ColumnInfo(defaultValue = "0")
+    val isSaved: Boolean = false,
 )

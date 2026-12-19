@@ -8,4 +8,6 @@ data class FeedItem(
     val sourceName: String,
     val link: String?,
     val pubDate: Long?,
+    val isRead: Boolean,
+    val isSaved: Boolean,
 )
