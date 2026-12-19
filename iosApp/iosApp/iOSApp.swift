@@ -1,7 +1,6 @@
 import BackgroundTasks
-import SharedLogic
+import SharedUI
 import SwiftUI
-import UserNotifications
 
 private let feedRefreshTaskIdentifier = "com.amlabstech.skim.feedRefresh"
 
@@ -10,8 +9,6 @@ struct iOSApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
-
         BGTaskScheduler.shared.register(
             forTaskWithIdentifier: feedRefreshTaskIdentifier,
             using: nil

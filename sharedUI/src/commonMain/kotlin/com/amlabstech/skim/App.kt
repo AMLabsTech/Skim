@@ -50,6 +50,7 @@ fun App(
     settingsRepository: SettingsRepository? = null,
 ) {
     val coroutineScope = rememberCoroutineScope()
+    val requestNotificationPermission = rememberNotificationPermissionRequester()
     var previewSources by remember { mutableStateOf(emptyList<SourceEntity>()) }
     var previewSettings by remember { mutableStateOf(AppSettings()) }
     var selectedSourceFilter by remember { mutableStateOf<Long?>(null) }
@@ -60,12 +61,22 @@ fun App(
     } else {
         previewSources
     }
-    val settings = if (settingsRepository != null) {
-        settingsRepository.settings.collectAsState(initial = AppSettings()).value
-    } else {
-        previewSettings
-    }
+    val loadedSettings = remember(settingsRepository) { settingsRepository?.settings }
+        ?.collectAsState(initial = null)?.value
+    val settings = loadedSettings ?: previewSettings
     val latestNotifyNewArticles by rememberUpdatedState(settings.notifyNewArticles)
+
+    LaunchedEffect(settingsRepository, loadedSettings != null) {
+        val currentSettings = loadedSettings ?: return@LaunchedEffect
+        if (settingsRepository != null && !currentSettings.hasPromptedNotificationPermission) {
+            requestNotificationPermission { granted ->
+                coroutineScope.launch {
+                    settingsRepository.setHasPromptedNotificationPermission(true)
+                    settingsRepository.setNotifyNewArticles(granted)
+                }
+            }
+        }
+    }
 
     val feedItemsFlow = remember(sourceRepository) { sourceRepository?.observeFeedItems() }
     val feedItems = feedItemsFlow?.collectAsState(initial = emptyList())?.value ?: emptyList<FeedItem>()
@@ -238,10 +249,23 @@ fun App(
                     NavDestination.Settings -> SettingsScreen(
                         settings = settings,
                         onNotifyNewArticlesChange = { enabled ->
-                            if (settingsRepository != null) {
-                                coroutineScope.launch { settingsRepository.setNotifyNewArticles(enabled) }
+                            if (enabled) {
+                                requestNotificationPermission { granted ->
+                                    if (settingsRepository != null) {
+                                        coroutineScope.launch {
+                                            settingsRepository.setHasPromptedNotificationPermission(true)
+                                            settingsRepository.setNotifyNewArticles(granted)
+                                        }
+                                    } else {
+                                        previewSettings = previewSettings.copy(notifyNewArticles = granted)
+                                    }
+                                }
                             } else {
-                                previewSettings = previewSettings.copy(notifyNewArticles = enabled)
+                                if (settingsRepository != null) {
+                                    coroutineScope.launch { settingsRepository.setNotifyNewArticles(false) }
+                                } else {
+                                    previewSettings = previewSettings.copy(notifyNewArticles = false)
+                                }
                             }
                         },
                         onOpenLinksInChange = { option ->

@@ -20,6 +20,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     private object Keys {
         val NOTIFY_NEW_ARTICLES = booleanPreferencesKey("notify_new_articles")
+        val HAS_PROMPTED_NOTIFICATION_PERMISSION = booleanPreferencesKey("has_prompted_notification_permission")
         val OPEN_LINKS_IN = stringPreferencesKey("open_links_in")
         val TEXT_SIZE_PX = intPreferencesKey("text_size_px")
         val THEME = stringPreferencesKey("theme")
@@ -29,6 +30,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     val settings: Flow<AppSettings> = dataStore.data.map { prefs ->
         AppSettings(
             notifyNewArticles = prefs[Keys.NOTIFY_NEW_ARTICLES] ?: true,
+            hasPromptedNotificationPermission = prefs[Keys.HAS_PROMPTED_NOTIFICATION_PERMISSION] ?: false,
             openLinksIn = prefs[Keys.OPEN_LINKS_IN]
                 ?.let { name -> OpenLinksIn.entries.firstOrNull { it.name == name } }
                 ?: OpenLinksIn.InAppBrowser,
@@ -44,6 +46,10 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setNotifyNewArticles(enabled: Boolean) {
         dataStore.edit { it[Keys.NOTIFY_NEW_ARTICLES] = enabled }
+    }
+
+    suspend fun setHasPromptedNotificationPermission(prompted: Boolean) {
+        dataStore.edit { it[Keys.HAS_PROMPTED_NOTIFICATION_PERMISSION] = prompted }
     }
 
     suspend fun setOpenLinksIn(option: OpenLinksIn) {
