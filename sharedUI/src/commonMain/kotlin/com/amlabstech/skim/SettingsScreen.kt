@@ -30,6 +30,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.amlabstech.skim.data.AppSettings
@@ -40,7 +46,6 @@ import com.amlabstech.skim.data.ZoomType
 private enum class ActiveSettingsDialog {
     RefreshInterval,
     OpenLinksIn,
-    TextSize,
     Theme,
     ZoomType,
     About,
@@ -52,7 +57,6 @@ fun SettingsScreen(
     onNotifyNewArticlesChange: (Boolean) -> Unit,
     onRefreshIntervalChange: (Int) -> Unit,
     onOpenLinksInChange: (OpenLinksIn) -> Unit,
-    onTextSizeChange: (Int) -> Unit,
     onThemeChange: (AppTheme) -> Unit,
     onZoomTypeChange: (ZoomType) -> Unit,
     modifier: Modifier = Modifier,
@@ -117,13 +121,6 @@ fun SettingsScreen(
             }
             item {
                 SettingsRow(
-                    title = "Text size",
-                    subtitle = "${settings.textSizePx} px",
-                    onClick = { activeDialog = ActiveSettingsDialog.TextSize },
-                )
-            }
-            item {
-                SettingsRow(
                     title = "Theme",
                     subtitle = settings.theme.label,
                     onClick = { activeDialog = ActiveSettingsDialog.Theme },
@@ -165,16 +162,6 @@ fun SettingsScreen(
             onDismiss = { activeDialog = null },
             onSelect = {
                 onOpenLinksInChange(it)
-                activeDialog = null
-            },
-        )
-        ActiveSettingsDialog.TextSize -> IntSettingDialog(
-            title = "Text size",
-            label = "Size (px)",
-            initialValue = settings.textSizePx,
-            onDismiss = { activeDialog = null },
-            onSave = {
-                onTextSizeChange(it)
                 activeDialog = null
             },
         )
@@ -372,24 +359,40 @@ private fun AboutDialog(onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = "Skim",
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    text = "Version 0.1",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Skim",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                    Text(
+                        text = "Version 0.1",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.alignByBaseline(),
+                    )
+                }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = "A simple RSS reader for Android & iOS.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
+                LinkText("github.com/AMLabsTech/Skim" to "https://github.com/AMLabsTech/Skim")
+                Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "github.com/AMLabsTech/Skim",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = "Licenses",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                LinkText(
+                    "Skim (GPLv3)" to "https://github.com/AMLabsTech/Skim/blob/master/LICENSE",
+                    "Source" to "https://github.com/AMLabsTech/Skim",
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                LinkText(
+                    "RSS Parser (Apache 2.0)" to "https://github.com/prof18/RSS-Parser/blob/master/LICENSE",
+                    "Source" to "https://github.com/prof18/RSS-Parser",
                 )
                 Spacer(modifier = Modifier.height(20.dp))
                 Row(
@@ -403,4 +406,27 @@ private fun AboutDialog(onDismiss: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun LinkText(vararg links: Pair<String, String>) {
+    val linkColor = MaterialTheme.colorScheme.primary
+    Text(
+        text = buildAnnotatedString {
+            links.forEachIndexed { index, (label, url) ->
+                if (index > 0) append("  ·  ")
+                withLink(
+                    LinkAnnotation.Url(
+                        url = url,
+                        styles = TextLinkStyles(
+                            style = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline),
+                        ),
+                    ),
+                ) {
+                    append(label)
+                }
+            }
+        },
+        style = MaterialTheme.typography.bodyMedium,
+    )
 }

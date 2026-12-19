@@ -224,13 +224,6 @@ fun App(
                                 previewSettings = previewSettings.copy(openLinksIn = option)
                             }
                         },
-                        onTextSizeChange = { sizePx ->
-                            if (settingsRepository != null) {
-                                coroutineScope.launch { settingsRepository.setTextSizePx(sizePx) }
-                            } else {
-                                previewSettings = previewSettings.copy(textSizePx = sizePx)
-                            }
-                        },
                         onThemeChange = { theme ->
                             if (settingsRepository != null) {
                                 coroutineScope.launch { settingsRepository.setTheme(theme) }
