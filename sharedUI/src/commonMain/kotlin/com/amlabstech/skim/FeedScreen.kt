@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
@@ -49,7 +50,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -293,12 +293,14 @@ private fun FeedListItem(
     val scope = rememberCoroutineScope()
     val offsetX = remember { Animatable(0f) }
     val thresholdPx = with(LocalDensity.current) { 96.dp.toPx() }
-    val bottomText = remember(item.pubDate, item.sourceName) {
-        listOfNotNull(
-            formatTimestamp(item.pubDate),
-            item.sourceName.takeIf { it.isNotBlank() },
-        ).joinToString(" • ")
+    val formattedDate = remember(item.pubDate) {
+        formatTimestamp(item.pubDate).orEmpty()
     }
+    val metaStyle = MaterialTheme.typography.titleMedium
+    val titleStyle = metaStyle.copy(
+        fontSize = metaStyle.fontSize * 1.15f,
+        lineHeight = metaStyle.lineHeight * 1.15f,
+    )
 
     Box(modifier = Modifier.fillMaxWidth()) {
         Box(
@@ -340,21 +342,12 @@ private fun FeedListItem(
                 .offset { IntOffset(offsetX.value.roundToInt(), 0) }
                 .fillMaxWidth()
                 .background(rowBackground)
-                .drawBehind {
-                    if (!item.isRead) {
-                        drawCircle(
-                            color = unreadDotColor,
-                            radius = 4.dp.toPx(),
-                            center = Offset(8.dp.toPx(), size.height / 2),
-                        )
-                    }
-                }
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick,
                 )
                 .padding(horizontal = 16.dp, vertical = 8.dp)
-                .height(96.dp),
+                .heightIn(min = 96.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -378,33 +371,52 @@ private fun FeedListItem(
             }
 
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-                verticalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = if (item.isRead) FontWeight.Medium else FontWeight.Bold,
-                    color = if (item.isRead) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (!item.isRead) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(unreadDotColor),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                    }
                     Text(
-                        text = bottomText,
-                        style = MaterialTheme.typography.bodySmall,
+                        text = item.sourceName,
+                        style = metaStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    if (item.isSaved) {
+                    if (formattedDate.isNotEmpty()) {
                         Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = formattedDate,
+                            style = metaStyle,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                    if (item.isSaved) {
+                        Spacer(Modifier.width(6.dp))
                         BookmarkIcon()
                     }
                 }
+                Text(
+                    text = item.title,
+                    style = titleStyle,
+                    fontWeight = if (item.isRead) FontWeight.Medium else FontWeight.Bold,
+                    color = if (item.isRead) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
 
             if (isSelectionMode) {
