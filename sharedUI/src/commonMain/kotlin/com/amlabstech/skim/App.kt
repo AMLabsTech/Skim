@@ -44,11 +44,19 @@ private enum class NavDestination(val label: String) {
     Settings("Settings"),
 }
 
+data class PendingArticleOpen(
+    val itemId: Long,
+    val sourceName: String,
+    val link: String,
+)
+
 @Composable
 @Preview
 fun App(
     sourceRepository: SourceRepository? = null,
     settingsRepository: SettingsRepository? = null,
+    pendingArticleOpen: PendingArticleOpen? = null,
+    onPendingArticleHandled: () -> Unit = {},
 ) {
     val coroutineScope = rememberCoroutineScope()
     val requestNotificationPermission = rememberNotificationPermissionRequester()
@@ -120,6 +128,19 @@ fun App(
         colorScheme = if (useDarkTheme) SkimDarkColorScheme else SkimLightColorScheme,
     ) {
         val openLink = rememberLinkOpener()
+        val settingsLoaded = settingsRepository == null || loadedSettings != null
+        LaunchedEffect(pendingArticleOpen, settingsLoaded) {
+            val pending = pendingArticleOpen ?: return@LaunchedEffect
+            if (!settingsLoaded) return@LaunchedEffect
+            val link = pending.link.trim()
+            if (link.isNotEmpty()) {
+                openLink(link, pending.sourceName, settings.openLinksIn, settings.zoomType)
+                if (sourceRepository != null && pending.itemId > 0L) {
+                    coroutineScope.launch { sourceRepository.markRead(pending.itemId) }
+                }
+            }
+            onPendingArticleHandled()
+        }
         var currentDestination by remember { mutableStateOf(NavDestination.Feed) }
 
         Scaffold(

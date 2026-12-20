@@ -162,8 +162,15 @@ class SourceRepository(
 
         if (!isInitialFetch && notifyNewArticles) {
             orderedEntities.forEachIndexed { index, item ->
-                if (!item.isRead && insertedRowIds.getOrNull(index) != -1L) {
-                    notifyNewArticle(sourceName = sourceName, title = item.title, imageUrl = item.imageUrl)
+                val rowId = insertedRowIds.getOrNull(index) ?: -1L
+                if (!item.isRead && rowId != -1L) {
+                    notifyNewArticle(
+                        sourceName = sourceName,
+                        title = item.title,
+                        imageUrl = item.imageUrl,
+                        itemId = rowId,
+                        link = item.link,
+                    )
                 }
             }
         }

@@ -5,4 +5,6 @@ expect suspend fun notifyNewArticle(
     sourceName: String,
     title: String,
     imageUrl: String? = null,
+    itemId: Long = 0L,
+    link: String? = null,
 )

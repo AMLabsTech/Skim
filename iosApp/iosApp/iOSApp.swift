@@ -1,14 +1,42 @@
 import BackgroundTasks
 import SharedUI
 import SwiftUI
+import UserNotifications
 
 private let feedRefreshTaskIdentifier = "com.amlabstech.skim.feedRefresh"
+
+final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let userInfo = response.notification.request.content.userInfo
+        let itemId = (userInfo["itemId"] as? NSNumber)?.int64Value ?? 0
+        let link = (userInfo["link"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+
+        Task {
+            if itemId > 0 {
+                try? await SkimDatabase_iosKt.getSourceRepository().markRead(itemId: itemId)
+            }
+            if let url = URL(string: link), !link.isEmpty {
+                await MainActor.run {
+                    UIApplication.shared.open(url)
+                }
+            }
+            completionHandler()
+        }
+    }
+}
 
 @main
 struct iOSApp: App {
     @Environment(\.scenePhase) private var scenePhase
+    private let notificationDelegate = NotificationDelegate()
 
     init() {
+        UNUserNotificationCenter.current().delegate = notificationDelegate
+
         BGTaskScheduler.shared.register(
             forTaskWithIdentifier: feedRefreshTaskIdentifier,
             using: nil

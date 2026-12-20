@@ -16,18 +16,32 @@ actual suspend fun notifyNewArticle(
     sourceName: String,
     title: String,
     imageUrl: String?,
+    itemId: Long,
+    link: String?,
 ) {
     val trimmedUrl = imageUrl?.trim()?.takeIf { it.isNotEmpty() }
     val remoteUrl = trimmedUrl?.let { NSURL.URLWithString(it) }
 
     if (remoteUrl == null) {
-        postNotification(sourceName = sourceName, title = title, attachment = null)
+        postNotification(
+            sourceName = sourceName,
+            title = title,
+            attachment = null,
+            itemId = itemId,
+            link = link,
+        )
         return
     }
 
     NSURLSession.sharedSession.dataTaskWithURL(remoteUrl) { data, _, _ ->
         val attachment = data?.let { createTempImageAttachment(it, remoteUrl) }
-        postNotification(sourceName = sourceName, title = title, attachment = attachment)
+        postNotification(
+            sourceName = sourceName,
+            title = title,
+            attachment = attachment,
+            itemId = itemId,
+            link = link,
+        )
     }.resume()
 }
 
@@ -35,10 +49,19 @@ private fun postNotification(
     sourceName: String,
     title: String,
     attachment: UNNotificationAttachment?,
+    itemId: Long,
+    link: String?,
 ) {
     val content = UNMutableNotificationContent().apply {
         setTitle(title)
         setSubtitle(sourceName)
+        setUserInfo(
+            mapOf(
+                "itemId" to itemId,
+                "sourceName" to sourceName,
+                "link" to link.orEmpty(),
+            ),
+        )
         if (attachment != null) {
             setAttachments(listOf(attachment))
         }
