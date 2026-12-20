@@ -233,22 +233,36 @@ private fun SourceItem(
         }
 
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = source.name,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = source.name,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontSize = MaterialTheme.typography.titleMedium.fontSize * 1.25f,
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    RefreshIntervalIcon(tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        text = "${source.refreshIntervalMinutes.coerceAtLeast(MIN_REFRESH_INTERVAL_MINUTES)} min",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+            }
             Text(
                 text = source.url,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = "Refreshes every ${source.refreshIntervalMinutes.coerceAtLeast(MIN_REFRESH_INTERVAL_MINUTES)} min",
-                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -396,5 +410,29 @@ private fun SourceItemIcon(tint: Color = LocalContentColor.current) {
         drawCircle(tint, radius = w * 0.12f, center = Offset(w * 0.25f, h * 0.75f))
         drawArc(tint, -90f, 90f, false, Offset(w * -0.15f, h * 0.35f), Size(w * 0.8f, h * 0.8f), style = stroke)
         drawArc(tint, -90f, 90f, false, Offset(w * -0.45f, h * 0.1f), Size(w * 1.3f, h * 1.3f), style = stroke)
+    }
+}
+
+@Composable
+private fun RefreshIntervalIcon(tint: Color = LocalContentColor.current) {
+    Canvas(modifier = Modifier.size(16.dp)) {
+        val strokeWidth = 1.6.dp.toPx()
+        val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+        val w = size.width
+        val h = size.height
+        val inset = w * 0.16f
+        val arcSize = w - inset * 2f
+        drawArc(
+            color = tint,
+            startAngle = 30f,
+            sweepAngle = 280f,
+            useCenter = false,
+            topLeft = Offset(inset, inset),
+            size = Size(arcSize, arcSize),
+            style = stroke,
+        )
+        val tip = Offset(w * 0.72f, h * 0.24f)
+        drawLine(tint, Offset(w * 0.73f, h * 0.05f), tip, strokeWidth, StrokeCap.Round)
+        drawLine(tint, Offset(w * 0.53f, h * 0.25f), tip, strokeWidth, StrokeCap.Round)
     }
 }
