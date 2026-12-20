@@ -117,7 +117,7 @@ fun App(
     ConfigureSystemBars(darkTheme = useDarkTheme)
 
     MaterialTheme(
-        colorScheme = if (useDarkTheme) darkColorScheme() else lightColorScheme(),
+        colorScheme = if (useDarkTheme) SkimDarkColorScheme else SkimLightColorScheme,
     ) {
         val openLink = rememberLinkOpener()
         var currentDestination by remember { mutableStateOf(NavDestination.Feed) }
@@ -334,3 +334,51 @@ private fun NavIcon(destination: NavDestination, tint: Color = androidx.compose.
         }
     }
 }
+
+private val SkimLightColorScheme = lightColorScheme(
+    primary = Color(0xFFE65100),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFFFE0B2),
+    onPrimaryContainer = Color(0xFF4A1800),
+    secondary = Color(0xFF424242),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFEDEDED),
+    onSecondaryContainer = Color(0xFF212121),
+    background = Color(0xFFFFFFFF),
+    onBackground = Color(0xFF111111),
+    surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF111111),
+    surfaceVariant = Color(0xFFEEEEEE),
+    onSurfaceVariant = Color(0xFF5A5A5A),
+    outline = Color(0xFFBDBDBD),
+    outlineVariant = Color(0xFFE0E0E0),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF7F7F7),
+    surfaceContainer = Color(0xFFF2F2F2),
+    surfaceContainerHigh = Color(0xFFECECEC),
+    surfaceContainerHighest = Color(0xFFE5E5E5),
+)
+
+private val SkimDarkColorScheme = darkColorScheme(
+    primary = Color(0xFFFF8A3D),
+    onPrimary = Color(0xFF2E0F00),
+    primaryContainer = Color(0xFF5C2600),
+    onPrimaryContainer = Color(0xFFFFDBB8),
+    secondary = Color(0xFFCFCFCF),
+    onSecondary = Color(0xFF1A1A1A),
+    secondaryContainer = Color(0xFF262626),
+    onSecondaryContainer = Color(0xFFE5E5E5),
+    background = Color(0xFF121212),
+    onBackground = Color(0xFFF2F2F2),
+    surface = Color(0xFF121212),
+    onSurface = Color(0xFFF2F2F2),
+    surfaceVariant = Color(0xFF2A2A2A),
+    onSurfaceVariant = Color(0xFFA6A6A6),
+    outline = Color(0xFF525252),
+    outlineVariant = Color(0xFF2E2E2E),
+    surfaceContainerLowest = Color(0xFF0A0A0A),
+    surfaceContainerLow = Color(0xFF181818),
+    surfaceContainer = Color(0xFF1E1E1E),
+    surfaceContainerHigh = Color(0xFF262626),
+    surfaceContainerHighest = Color(0xFF303030),
+)
