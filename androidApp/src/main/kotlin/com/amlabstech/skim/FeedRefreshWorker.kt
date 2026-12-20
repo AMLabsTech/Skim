@@ -1,6 +1,7 @@
 package com.amlabstech.skim
 
 import android.content.Context
+import android.net.NetworkRequest
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
