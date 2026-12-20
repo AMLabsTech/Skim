@@ -31,4 +31,24 @@ jobs:
         with:
           name: app-release-unsigned
           path: |
-            androidApp/build/outputs/apk/release/*.apk
+            androidApp/build/
+
+      - name: Delete old release
+        run: |
+          gh release delete nightly --cleanup-tag --yes
+
+      - uses: ncipollo/release-action@v1
+        with:
+          name: Skim Nightly Build
+          body: |
+            **Notes**:
+              - This build is for testing purposes only & has been signed with debug certificates!
+              - Android 7.0 or higher required.
+          tag: "nightly"
+          commit: "master"
+          prerelease: true
+          allowUpdates: true
+          generateReleaseNotes: true
+          artifactErrorsFailBuild: true
+          artifacts: |
+            ./androidApp/build/outputs/apk/release/*.apk
