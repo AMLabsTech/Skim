@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.amlabstech.skim.data.AppSettings
 import com.amlabstech.skim.data.AppTheme
 import com.amlabstech.skim.data.FeedItem
+import com.amlabstech.skim.data.MIN_REFRESH_INTERVAL_MINUTES
 import com.amlabstech.skim.data.SettingsRepository
 import com.amlabstech.skim.data.SourceEntity
 import com.amlabstech.skim.data.SourceRepository
@@ -94,7 +95,7 @@ fun App(
         coroutineScope {
             sources.forEach { source ->
                 launch {
-                    val intervalMs = source.refreshIntervalMinutes.coerceAtLeast(1) * 60_000L
+                    val intervalMs = source.refreshIntervalMinutes.coerceAtLeast(MIN_REFRESH_INTERVAL_MINUTES) * 60_000L
                     while (isActive) {
                         sourceRepository.refreshSource(
                             source = source,

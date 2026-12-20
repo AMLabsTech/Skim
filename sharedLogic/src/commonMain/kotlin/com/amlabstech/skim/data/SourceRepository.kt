@@ -3,6 +3,9 @@ package com.amlabstech.skim.data
 import com.prof18.rssparser.RssParser
 import kotlinx.coroutines.flow.Flow
 
+/** Android's periodic background work can't run more often than every 15 minutes. */
+const val MIN_REFRESH_INTERVAL_MINUTES = 15
+
 class SourceRepository(
     private val sourceDao: SourceDao,
     private val feedItemDao: FeedItemDao,
@@ -27,7 +30,7 @@ class SourceRepository(
             SourceEntity(
                 name = name,
                 url = url,
-                refreshIntervalMinutes = refreshIntervalMinutes.coerceAtLeast(1),
+                refreshIntervalMinutes = refreshIntervalMinutes.coerceAtLeast(MIN_REFRESH_INTERVAL_MINUTES),
             ),
         )
         syncSource(
@@ -49,7 +52,7 @@ class SourceRepository(
             id = source.id,
             name = name,
             url = url,
-            refreshIntervalMinutes = refreshIntervalMinutes.coerceAtLeast(1),
+            refreshIntervalMinutes = refreshIntervalMinutes.coerceAtLeast(MIN_REFRESH_INTERVAL_MINUTES),
         )
         if (url != source.url) {
             feedItemDao.deleteBySource(source.id)
@@ -99,7 +102,7 @@ class SourceRepository(
         var refreshedCount = 0
         for (source in sourceDao.getAll()) {
             val lastRefreshedAt = source.lastRefreshedAt
-            val intervalMs = source.refreshIntervalMinutes.coerceAtLeast(1) * 60_000L
+            val intervalMs = source.refreshIntervalMinutes.coerceAtLeast(MIN_REFRESH_INTERVAL_MINUTES) * 60_000L
             if (lastRefreshedAt == null || (nowMillis - lastRefreshedAt) >= intervalMs) {
                 val fetched = syncSource(
                     sourceId = source.id,
@@ -121,7 +124,7 @@ class SourceRepository(
         if (sources.isEmpty()) return null
         return sources.minOf { source ->
             val lastRefreshedAt = source.lastRefreshedAt ?: return@minOf nowMillis
-            val intervalMs = source.refreshIntervalMinutes.coerceAtLeast(1) * 60_000L
+            val intervalMs = source.refreshIntervalMinutes.coerceAtLeast(MIN_REFRESH_INTERVAL_MINUTES) * 60_000L
             (lastRefreshedAt + intervalMs).coerceAtLeast(nowMillis)
         }
     }

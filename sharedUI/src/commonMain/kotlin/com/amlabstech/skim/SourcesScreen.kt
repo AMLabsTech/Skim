@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import coil3.compose.AsyncImage
+import com.amlabstech.skim.data.MIN_REFRESH_INTERVAL_MINUTES
 import com.amlabstech.skim.data.SourceEntity
 
 @Composable
@@ -246,7 +247,7 @@ private fun SourceItem(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "Refreshes every ${source.refreshIntervalMinutes} min",
+                text = "Refreshes every ${source.refreshIntervalMinutes.coerceAtLeast(MIN_REFRESH_INTERVAL_MINUTES)} min",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -276,9 +277,9 @@ private fun SourceFormDialog(
     var name by remember(initialName) { mutableStateOf(initialName) }
     var url by remember(initialUrl) { mutableStateOf(initialUrl) }
     var refreshIntervalInput by remember(initialRefreshIntervalMinutes) {
-        mutableStateOf(initialRefreshIntervalMinutes.toString())
+        mutableStateOf(initialRefreshIntervalMinutes.coerceAtLeast(MIN_REFRESH_INTERVAL_MINUTES).toString())
     }
-    val parsedRefreshInterval = refreshIntervalInput.trim().toIntOrNull()?.takeIf { it > 0 }
+    val parsedRefreshInterval = refreshIntervalInput.trim().toIntOrNull()?.takeIf { it >= MIN_REFRESH_INTERVAL_MINUTES }
 
     Dialog(onDismissRequest = onDismiss) {
         Surface(
@@ -320,6 +321,8 @@ private fun SourceFormDialog(
                         }
                     },
                     label = { Text("Refresh interval (minutes)") },
+                    isError = refreshIntervalInput.isNotEmpty() && parsedRefreshInterval == null,
+                    supportingText = { Text("Minimum $MIN_REFRESH_INTERVAL_MINUTES minutes") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
