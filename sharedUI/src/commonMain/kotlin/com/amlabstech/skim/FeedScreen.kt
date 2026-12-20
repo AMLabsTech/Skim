@@ -70,7 +70,7 @@ import androidx.compose.ui.window.Dialog
 import coil3.compose.AsyncImage
 import com.amlabstech.skim.data.FeedItem
 import com.amlabstech.skim.data.SourceEntity
-import com.amlabstech.skim.data.formatTimestamp
+import com.amlabstech.skim.data.formatRelativeTimestamp
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -294,7 +294,7 @@ private fun FeedListItem(
     val offsetX = remember { Animatable(0f) }
     val thresholdPx = with(LocalDensity.current) { 96.dp.toPx() }
     val formattedDate = remember(item.pubDate) {
-        formatTimestamp(item.pubDate).orEmpty()
+        formatRelativeTimestamp(item.pubDate).orEmpty()
     }
     val metaStyle = MaterialTheme.typography.titleMedium
     val titleStyle = metaStyle.copy(
