@@ -387,7 +387,7 @@ private fun FeedListItem(
                     text = item.title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = if (item.isRead) FontWeight.Medium else FontWeight.Bold,
-                    color = if (item.isRead) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
+                    color = if (item.isRead) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )

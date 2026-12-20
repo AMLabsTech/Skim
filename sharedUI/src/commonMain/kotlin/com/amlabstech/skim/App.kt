@@ -114,6 +114,8 @@ fun App(
         AppTheme.System -> isSystemInDarkTheme()
     }
 
+    ConfigureSystemBars(darkTheme = useDarkTheme)
+
     MaterialTheme(
         colorScheme = if (useDarkTheme) darkColorScheme() else lightColorScheme(),
     ) {
