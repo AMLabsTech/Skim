@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
@@ -41,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -96,6 +98,25 @@ fun FeedScreen(
 
     val filteredItems = remember(items, selectedSourceId) {
         if (selectedSourceId == null) items else items.filter { it.sourceId == selectedSourceId }
+    }
+    val listState = rememberLazyListState()
+    val topItemId = filteredItems.firstOrNull()?.id
+    var previousFilterId by remember { mutableStateOf(selectedSourceId) }
+    var previousTopItemId by remember { mutableStateOf<Long?>(null) }
+    var wasRefreshing by remember { mutableStateOf(isRefreshing) }
+
+    LaunchedEffect(selectedSourceId, topItemId, isRefreshing) {
+        val filterChanged = selectedSourceId != previousFilterId
+        val refreshFinished = wasRefreshing && !isRefreshing
+        val newTopArrived = previousTopItemId != null && topItemId != null && topItemId != previousTopItemId
+
+        if ((filterChanged || refreshFinished || newTopArrived) && filteredItems.isNotEmpty()) {
+            listState.scrollToItem(0)
+        }
+
+        previousFilterId = selectedSourceId
+        previousTopItemId = topItemId
+        wasRefreshing = isRefreshing
     }
     val selectedItems = remember(filteredItems, selectedIds) {
         filteredItems.filter { it.id in selectedIds }
@@ -224,6 +245,7 @@ fun FeedScreen(
                 }
             } else {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     items(filteredItems, key = { it.id }) { item ->
