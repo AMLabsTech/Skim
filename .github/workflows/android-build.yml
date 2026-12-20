@@ -35,7 +35,7 @@ jobs:
 
       - name: Delete old release
         run: |
-          gh release delete nightly --cleanup-tag --yes
+          gh release delete nightly --cleanup-tag --yes || true
 
       - uses: ncipollo/release-action@v1
         with:
